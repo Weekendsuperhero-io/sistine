@@ -288,7 +288,7 @@ function restoreLightness() {
   if (typeof stored === "number" && Number.isFinite(stored)) root.style.setProperty("--glass-opaque-l", String(stored));
   else root.style.removeProperty("--glass-opaque-l");
   const computed = Number.parseFloat(getComputedStyle(root).getPropertyValue("--glass-opaque-l"));
-  return Number.isFinite(computed) ? computed : root.dataset.glassTint === "onyx" ? 16 : mode === "dark" ? 33.4 : 93;
+  return Number.isFinite(computed) ? computed : root.dataset.glassTint === "onyx" ? 16 : mode === "dark" ? 22 : 93;
 }
 
 /** A swatch's paint, sized to the BORDER box. By default a background image is sized to the padding box but

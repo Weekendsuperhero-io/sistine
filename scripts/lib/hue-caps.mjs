@@ -8,7 +8,7 @@
  * widest clips. Each cap here is a fraction of the ceiling at the surface's own lightness, as a function
  * of the scope's hue:
  *
- *   night-wash   the tint wash at night, painted at the night depth (L35): 99.5% of the ceiling.
+ *   night-wash   the tint wash at night, painted at the night depth (L24): 99.5% of the ceiling.
  *   day-backing  the solidify backing under sheer glass by day (L92): 92%.
  *   day-backing-dark  the same at L18, the near-black preset's backing. A tint scope inside its page paints
  *                its backing there, so the backing cap (tokens.css) blends the two fits by the backing
@@ -32,7 +32,7 @@ export const HUE_CAPS = {
     token: "--glass-wash-c-max",
     mode: "dark",
     lToken: "--glass-night-depth",
-    l: 35,
+    l: 24,
     share: 0.995,
     floor: 0.9,
     presetFloor: 0.985,

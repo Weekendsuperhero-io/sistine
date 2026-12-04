@@ -168,10 +168,10 @@ export function ForegroundTester({ live = false, palettes = DEFAULT_PALETTES }: 
        wash lightness and — far more significantly — models NO solidify floor at all, the single heaviest
        term in the composite at 0.7 alpha. Measured on amethyst night the panel's surface sat 3.3 L below
        the real one, shifting every Lc in the strip by ~3 and widening the zero band by a whole step. */
-    washL: 35,
+    washL: 24,
     washCMult: 2.5,
     washCMax: nightWashCap(255),
-    solidifyL: 36.4,
+    solidifyL: 23,
     solidifyC: 0,
     glassOpacity: 0.7,
     pageSolidA: 0.65,
@@ -191,13 +191,13 @@ export function ForegroundTester({ live = false, palettes = DEFAULT_PALETTES }: 
       const tintC = num("--glass-tint-c", 0);
       const moonstone = root.dataset.glassTint === "moonstone";
       // Fallbacks mirror components/auto-foreground.tsx, which is the source of truth for this model.
-      const opaqueCMax = num("--glass-opaque-c-max", isDark ? 0.12 : 0.055);
+      const opaqueCMax = num("--glass-opaque-c-max", isDark ? 0.07 : 0.055);
       // Deep night: the wash paints at the darker of its own lightness and --glass-night-depth, under its
       // own chroma cap, exactly as AutoForeground models it.
-      const nightDepth = num("--glass-night-depth", isDark ? 35 : 100);
+      const nightDepth = num("--glass-night-depth", isDark ? 24 : 100);
       // The surface hue the hue-following caps are evaluated at, as tokens.css evaluates them.
       const surfaceH = num("--glass-tint-h", 255);
-      const solidifyL = num("--glass-solidify-l", isDark ? 36.4 : 92);
+      const solidifyL = num("--glass-solidify-l", isDark ? 23 : 92);
       setEnv({
         h: num("--glass-fg-h", num("--glass-tint-h", 255)),
         c: tintC,
@@ -209,7 +209,7 @@ export function ForegroundTester({ live = false, palettes = DEFAULT_PALETTES }: 
         washCMax: num("--glass-wash-c-max", isDark ? nightWashCap(surfaceH) : dayWashCap(surfaceH)),
         solidifyL,
         solidifyC: Math.min(
-          tintC * num("--glass-solidify-c-scale", isDark ? num("--glass-opaque-c-scale", 0.98) : GLASS_SOLIDIFY_C_SCALE_DAY),
+          tintC * num("--glass-solidify-c-scale", isDark ? num("--glass-opaque-c-scale", 0.64) : GLASS_SOLIDIFY_C_SCALE_DAY),
           num("--glass-solidify-c-max", isDark ? opaqueCMax : moonstone ? 0.03575 : dayBackingCap(surfaceH, solidifyL)),
         ),
         glassOpacity: Math.min(Math.max(num("--glass-opacity", 0.7), 0), 1),

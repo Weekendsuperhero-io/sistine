@@ -175,15 +175,13 @@ describe("AutoForeground: mode-aware gloss fallback", () => {
     expect(unset).not.toBe(await crystalWith("97", true, "100"));
   });
 
-  it("caps the night gloss at the night depth, as the engine does", async () => {
-    /* Deep night: the tonal ink paints at the darker of --glass-gloss-l and --glass-night-depth, so at
-       night any value at or above 35 (the theme's 66, the demo slider's 97) is the same surface, while a
-       value below the depth is the darker of the two and still moves the solve. Without the min, the
-       model bands night crystal text against a gloss up to 62 L lighter than the one on screen. */
+  it("keeps the night gloss at --glass-gloss-l (66), uncoupled from --glass-night-depth", async () => {
+    /* Tonal gloss keeps its own L66 specular shine at night (matching Lustre's L68) rather than being
+       capped at --glass-night-depth (24), so Crystal and Chakra keep luminous highlights over dark glass. */
     const unset = await crystalWith(null, true);
-    expect(unset).toBe(await crystalWith("97", true));
-    expect(unset).toBe(await crystalWith("35", true));
-    expect(unset).not.toBe(await crystalWith("10", true));
+    expect(unset).toBe(await crystalWith("66", true));
+    expect(unset).not.toBe(await crystalWith("24", true));
+    expect(unset).not.toBe(await crystalWith("97", true));
   });
 
   it("uses a set --glass-gloss-l in place of the fallback", async () => {
