@@ -189,6 +189,19 @@
   --glass-wash-c-max: 0.2706;
   --glass-opaque-c-max: 0.065;
 }
+[data-glass-tint="rhodolite"],
+:where(:root.dark[data-glass-tint="rhodolite"]) [data-mode="inverse"],
+:where(:root[data-glass-tint="rhodolite"]:not(:where(.dark))) [data-mode="inverse"],
+:where(:root[data-glass-tint="rhodolite"]) [data-mode="night"] {
+  /* Rhodolite — vivid magenta-violet, between amethyst (h300, L55) and tourmaline (h342, L67). h322's
+     sRGB chroma peaks at L66; chroma matches tourmaline's 0.106 so dark surfaces stay inside gamut. */
+  --glass-tint-h: 322;
+  --glass-tint-c: 0.106;
+  --glass-tint-a: 0.17;
+  --glass-wash-l: 66%;
+  --glass-wash-c-max: 0.2886;
+  --glass-opaque-c-max: 0.094;
+}
 [data-glass-tint="rose"],
 :where(:root.dark[data-glass-tint="rose"]) [data-mode="inverse"],
 :where(:root[data-glass-tint="rose"]:not(:where(.dark))) [data-mode="inverse"],
@@ -221,6 +234,19 @@
   --glass-wash-l: 67%;
   --glass-wash-c-max: 0.2022;
   --glass-opaque-c-max: 0.062;
+}
+[data-glass-tint="topaz"],
+:where(:root.dark[data-glass-tint="topaz"]) [data-mode="inverse"],
+:where(:root[data-glass-tint="topaz"]:not(:where(.dark))) [data-mode="inverse"],
+:where(:root[data-glass-tint="topaz"]) [data-mode="night"] {
+  /* Topaz — imperial flame orange, between carnelian (h38, L67) and amber (h75, L81). h56's sRGB
+     chroma peaks at L74, landing on the step between them. */
+  --glass-tint-h: 56;
+  --glass-tint-c: 0.067;
+  --glass-tint-a: 0.26;
+  --glass-wash-l: 74%;
+  --glass-wash-c-max: 0.1669;
+  --glass-opaque-c-max: 0.071;
 }
 [data-glass-tint="citrine"],
 :where(:root.dark[data-glass-tint="citrine"]) [data-mode="inverse"],
@@ -368,6 +394,14 @@
 [data-mode="night"] [data-glass-tint="carnelian"] {
   --glass-tint-a: 0.45;
 }
+.dark[data-glass-tint="topaz"],
+.dark [data-glass-tint="topaz"]:not(:where([data-mode="inverse"], [data-mode="inverse"] *)),
+:root[data-glass-tint="topaz"]:not(:where(.dark)) [data-mode="inverse"],
+:root[data-glass-tint="topaz"] [data-mode="night"],
+[data-mode="inverse"]:not(:where(.dark, .dark *, :root[data-glass-tint="onyx"] *)) [data-glass-tint="topaz"],
+[data-mode="night"] [data-glass-tint="topaz"] {
+  --glass-tint-a: 0.39;
+}
 .dark[data-glass-tint="amber"],
 .dark [data-glass-tint="amber"]:not(:where([data-mode="inverse"], [data-mode="inverse"] *)),
 :root[data-glass-tint="amber"]:not(:where(.dark)) [data-mode="inverse"],
@@ -463,6 +497,14 @@
 [data-mode="inverse"]:not(:where(.dark, .dark *, :root[data-glass-tint="onyx"] *)) [data-glass-tint="amethyst"],
 [data-mode="night"] [data-glass-tint="amethyst"] {
   --glass-tint-a: 0.54;
+}
+.dark[data-glass-tint="rhodolite"],
+.dark [data-glass-tint="rhodolite"]:not(:where([data-mode="inverse"], [data-mode="inverse"] *)),
+:root[data-glass-tint="rhodolite"]:not(:where(.dark)) [data-mode="inverse"],
+:root[data-glass-tint="rhodolite"] [data-mode="night"],
+[data-mode="inverse"]:not(:where(.dark, .dark *, :root[data-glass-tint="onyx"] *)) [data-glass-tint="rhodolite"],
+[data-mode="night"] [data-glass-tint="rhodolite"] {
+  --glass-tint-a: 0.47;
 }
 .dark[data-glass-tint="tourmaline"],
 .dark [data-glass-tint="tourmaline"]:not(:where([data-mode="inverse"], [data-mode="inverse"] *)),

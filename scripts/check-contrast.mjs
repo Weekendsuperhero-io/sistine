@@ -355,6 +355,7 @@ const SCENE_KNOWN = new Map(
     info: 74.6,
     lapis: 72.9,
     moonstone: 73.4,
+    rhodolite: 73.2,
     rose: 71.8,
     sapphire: 74.1,
     sodalite: 74.5,
