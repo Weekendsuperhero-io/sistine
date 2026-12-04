@@ -111,6 +111,7 @@
      composited over the card). */
   --border-l: 0.76;
   --input-l: 0.76;
+  --glass-border-ink-default-a: 0.62;
   --glass-bg: linear-gradient(
     135deg in oklch,
     oklch(86% 0.11 75 / 0.22) 0%,
@@ -191,6 +192,7 @@
   /* Night lines: see Sistine's night block. */
   --border-l: 0.78;
   --input-l: 0.78;
+  --glass-border-ink-default-a: 0.62;
   --glass-bg: linear-gradient(135deg in oklch, oklch(86% 0.071 235 / 0.22) 0%, oklch(85% 0.127 205 / 0.2) 50%, oklch(80% 0.173 155 / 0.22) 100%);
   --glass-frosted-bg: linear-gradient(
     135deg in oklch,
@@ -228,6 +230,7 @@
   /* Night lines: see Sistine's night block. */
   --border-l: 0.76;
   --input-l: 0.76;
+  --glass-border-ink-default-a: 0.62;
   --glass-tint-h: 32; /* night keeps the warm glow; day uses the dusk-rose above */
   --glass-bg: linear-gradient(135deg in oklch, oklch(86% 0.12 62 / 0.22) 0%, oklch(80% 0.14 350 / 0.2) 50%, oklch(74% 0.13 278 / 0.22) 100%);
   --glass-frosted-bg: linear-gradient(135deg in oklch, oklch(86% 0.12 62 / 0.32) 0%, oklch(80% 0.14 350 / 0.3) 50%, oklch(74% 0.13 278 / 0.32) 100%);

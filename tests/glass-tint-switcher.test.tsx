@@ -321,3 +321,29 @@ describe("GlassTintSwitcher: a stored old preset name", () => {
     expect(localStorage.getItem("sistine-glass-tint")).toBe("hero");
   });
 });
+
+describe("GlassTintSwitcher: preset chip order", () => {
+  it("places Tourmaline next to Rose rather than next to Amethyst", async () => {
+    const user = userEvent.setup();
+    await mounted();
+    await user.click(screen.getByLabelText("Glass color"));
+    const dialog = await screen.findByRole("dialog");
+    const grid = dialog.querySelector(".grid")!;
+    const chips = [
+      ...grid.querySelectorAll("button[aria-label]"),
+    ].map((b) => b.getAttribute("aria-label"));
+    const tourmalineIdx = chips.indexOf("Tourmaline");
+    const roseIdx = chips.indexOf("Rose");
+    const carnelianIdx = chips.indexOf("Carnelian");
+    const topazIdx = chips.indexOf("Topaz");
+    const amberIdx = chips.indexOf("Amber");
+    const amethystIdx = chips.indexOf("Amethyst");
+    const rhodoliteIdx = chips.indexOf("Rhodolite");
+    expect(tourmalineIdx).toBeGreaterThan(-1);
+    expect(roseIdx).toBe(tourmalineIdx + 1);
+    expect(topazIdx).toBe(carnelianIdx + 1);
+    expect(amberIdx).toBe(topazIdx + 1);
+    expect(rhodoliteIdx).toBe(amethystIdx + 1);
+    expect(rhodoliteIdx).toBe(chips.length - 1);
+  });
+});

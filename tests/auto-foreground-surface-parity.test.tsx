@@ -65,31 +65,31 @@ const surfaces = (dark: boolean): Record<string, OklchColor> => {
   const h = H;
   /* Deep night: the wash and the tonal gloss sit at the darker of their own lightness (58 / 66) and the
      night depth (35); by day the depth is 100 and binds nothing. */
-  const depth = dark ? 35 : 100;
+  const depth = dark ? 24 : 100;
   const washL = Math.min(dark ? 58 : 72, depth);
-  const crysA = dark ? 0.1 : 0.3;
-  const glossL = Math.min(dark ? 66 : 97, depth);
+  const crysA = dark ? 0.04 : 0.3;
+  const glossL = dark ? 66 : 97;
   const GLOSS_TOP_A = 0.2;
   const opacity = 0.7;
-  /* The opaque card floor (tokens.css): L93 light / L33.4 dark, its cap scaled by
+  /* The opaque card floor (tokens.css): L93 light / L22 dark, its cap scaled by
      --glass-opaque-cap-scale (0.55 light). It sits under the tint wash, below. */
-  const opaqueL = dark ? 33.4 : 93;
+  const opaqueL = dark ? 22 : 93;
   /* Each cap, mirroring tokens.css / engine.css exactly. Written out per layer rather than shared,
      because they genuinely differ: opaque SCALES then caps, chakra caps the raw chroma, crystal uses the
      near-white -c-hi budget, and the gloss multiplies by --glass-gloss-tint before its own cap. */
-  const opaqueC = Math.min(TINT_C * (dark ? 0.98 : 0.85), dark ? 0.12 : 0.055 * 0.55);
+  const opaqueC = Math.min(TINT_C * (dark ? 0.64 : 0.85), dark ? 0.07 : 0.055 * 0.55);
   /* The backing: by day its own scale (×1.36) under a cap that follows the hue (92% of the L92 ceiling);
      at night the opaque floor's scale and cap. */
-  const solidifyC = Math.min(TINT_C * (dark ? 0.98 : GLASS_SOLIDIFY_C_SCALE_DAY), dark ? 0.12 : dayBackingCap(h));
+  const solidifyC = Math.min(TINT_C * (dark ? 0.64 : GLASS_SOLIDIFY_C_SCALE_DAY), dark ? 0.07 : dayBackingCap(h));
   const tintCHi = Math.min(TINT_C, 0.017); // --glass-tint-c-hi
-  const glossC = Math.min(TINT_C * 4.25, dark ? 0.057 : dayGlossCap(h)); // --glass-gloss-tint × cap (the L35 ceiling at night, 95% of the hue's L97 one by day)
-  // The wash chroma cap, which follows the wash's own hue: 99.5% of the L35 ceiling at night, 95% of the L72 one by day.
+  const glossC = Math.min(TINT_C * 4.25, dark ? 0.1 : dayGlossCap(h)); // --glass-gloss-tint × cap (0.1 at night, 95% of the hue's L97 one by day)
+  // The wash chroma cap, which follows the wash's own hue: 99.5% of the L24 ceiling at night, 95% of the L72 one by day.
   const washC = Math.min(TINT_C * 2.5, dark ? nightWashCap(h) : dayWashCap(h));
-  const chakraC = Math.min(TINT_C, dark ? 0.046 : 0.055); // --glass-chakra-c-max
-  /* The backing under SHEER glass is --glass-solidify-l, its own value in both modes (92 light, 36.4
+  const chakraC = Math.min(TINT_C, dark ? 0.034 : 0.055); // --glass-chakra-c-max
+  /* The backing under SHEER glass is --glass-solidify-l, its own value in both modes (92 light, 23
      dark), split from the opaque card floor. */
   const solidify = {
-    l: dark ? 36.4 : 92,
+    l: dark ? 23 : 92,
     c: solidifyC,
     h,
     a: opacity,
@@ -157,10 +157,10 @@ const surfaces = (dark: boolean): Record<string, OklchColor> => {
     // the same wash + gloss stack crystal does.
     "-chakra": compositeSurface(page, [
       {
-        l: dark ? 28 : 88,
+        l: dark ? 21 : 88,
         c: chakraC,
         h,
-        a: dark ? 0.58 : 0.62,
+        a: dark ? 0.65 : 0.62,
       },
       solidify,
       wash,

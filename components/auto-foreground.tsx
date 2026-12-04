@@ -396,7 +396,7 @@ export function AutoForeground({ palette: paletteProp, ramp: rampProp }: AutoFor
          snapshot carries neither token. The depth's fallback is exact there (no preset sets its own), and
          at night it makes the wash's exact too, for every scope but onyx (already deeper), which always
          reads the DOM. check-theme [fallback-sync] holds 35 / 100 to tokens.css. */
-      const nightDepth = num("--glass-night-depth", dark ? 35 : 100);
+      const nightDepth = num("--glass-night-depth", dark ? 24 : 100);
       const washL = deepen(num("--glass-wash-l", moonstone && dark ? 64 : dark ? 58 : 72), nightDepth);
       const washCMult = num("--glass-wash-c-mult", moonstone && dark ? 2 : 2.5);
       /* The surface hue the hue-following caps are evaluated at (tokens.css evaluates them at
@@ -429,7 +429,7 @@ export function AutoForeground({ palette: paletteProp, ramp: rampProp }: AutoFor
          surface more colourful (and so slightly darker) than the one actually painted; scripts/
          check-contrast.mjs already clamps here, so an uncapped model here also silently disagrees with the
          guard that signs the presets off. Keep the three in step. */
-      const opaqueCMax = num("--glass-opaque-c-max", dark ? 0.12 : 0.055);
+      const opaqueCMax = num("--glass-opaque-c-max", dark ? 0.07 : 0.055);
       /* --glass-solidify-*, NOT --glass-opaque-*: the backing under sheer glass is its own surface (see
          tokens.css). It is the one high-weight term in the composite that is not part of a preset's
          declared identity, which is why LIGHT lifts it to 92 to buy body-text contrast without touching
@@ -437,11 +437,11 @@ export function AutoForeground({ palette: paletteProp, ramp: rampProp }: AutoFor
          backing's lightness (92% of the ceiling there: the browser hands back the number, dayBackingCap
          mirrors it for a snapshot); the pale warm stone keeps the cap it had (check-theme [moonstone-sync]
          holds the mirror). At night tokens.css hands it the opaque floor's scale and cap. */
-      const solidifyL = num("--glass-solidify-l", dark ? 36.4 : 92);
+      const solidifyL = num("--glass-solidify-l", dark ? 23 : 92);
       const solidifyFloor = {
         l: solidifyL,
         c: Math.min(
-          tintC * num("--glass-solidify-c-scale", dark ? num("--glass-opaque-c-scale", 0.98) : GLASS_SOLIDIFY_C_SCALE_DAY),
+          tintC * num("--glass-solidify-c-scale", dark ? num("--glass-opaque-c-scale", 0.64) : GLASS_SOLIDIFY_C_SCALE_DAY),
           num("--glass-solidify-c-max", dark ? opaqueCMax : moonstone ? 0.03575 : dayBackingCap(tintSurfaceH, solidifyL)),
         ),
         a: glassOpacity,
@@ -475,20 +475,15 @@ export function AutoForeground({ palette: paletteProp, ramp: rampProp }: AutoFor
       const GLOSS_TOP_A = root.dataset.glossShape === "frame" ? 0.06 : 0.2;
       /* Only the TONAL ink takes the night depth (engine.css block C); the white and hue flavors keep their
          own lightness, so they are modelled as they were. */
-      const tonalGloss = root.dataset.gloss !== "white" && root.dataset.gloss !== "hue";
       const glossL = num("--glass-gloss-l", dark ? 66 : 97);
       const glossLayer = {
-        /* Mode-aware fallback: --glass-gloss-l is a twin (97 light / 66 dark), so a single 66 here would
-           model the light crystal surface ~6 L darker than it renders and band text too weak. Deep night
-           then caps the tonal ink at the depth, an inline value (the demo's Light slider) included. */
-        l: tonalGloss ? deepen(glossL, nightDepth) : glossL,
+        /* Mode-aware fallback: --glass-gloss-l is a twin (97 light / 66 dark), uncoupled from
+           --glass-night-depth so Crystal and Chakra keep their L66 specular shine at night. */
+        l: glossL,
         // --glass-gloss-ink is TINTED — min(--glass-tint-c × --glass-gloss-tint, --glass-gloss-c-max).
         // Modeling it achromatic dropped the gloss's colour from every crystal/chakra band. By day the cap
         // follows the hue (95% of the L97 ceiling, dayGlossCap); the pale warm stone pins the flat 0.013.
-        c: Math.min(
-          tintC * num("--glass-gloss-tint", 4.25),
-          num("--glass-gloss-c-max", dark ? 0.057 : moonstone ? 0.013 : dayGlossCap(tintSurfaceH)),
-        ),
+        c: Math.min(tintC * num("--glass-gloss-tint", 4.25), num("--glass-gloss-c-max", dark ? 0.1 : moonstone ? 0.013 : dayGlossCap(tintSurfaceH))),
         h: tintH,
         a: GLOSS_TOP_A,
       };
@@ -679,8 +674,8 @@ export function AutoForeground({ palette: paletteProp, ramp: rampProp }: AutoFor
          so the tier bands against the composite. The floor's cap is the preset cap times
          --glass-opaque-cap-scale (the light floor sits at L93, where the L88 caps would overshoot). */
       const opaqueFloor = {
-        l: num("--glass-opaque-l", dark ? 33.4 : 93),
-        c: Math.min(tintC * num("--glass-opaque-c-scale", dark ? 0.98 : 0.85), opaqueCMax * num("--glass-opaque-cap-scale", dark ? 1 : 0.55)),
+        l: num("--glass-opaque-l", dark ? 22 : 93),
+        c: Math.min(tintC * num("--glass-opaque-c-scale", dark ? 0.64 : 0.85), opaqueCMax * num("--glass-opaque-cap-scale", dark ? 1 : 0.55)),
         h: tintH,
       };
       applyTiers(
@@ -704,7 +699,7 @@ export function AutoForeground({ palette: paletteProp, ramp: rampProp }: AutoFor
       // tiers to this set — except veiled crystal, whose floor is what the NORMAL tiers are banded for.
       // Same show-through margin logic: the backdrop's weight in this mix is (1−crysA)(1−tintA)(1−glossA).
       {
-        const crysA = num("--glass-crystal-bg-a", dark ? 0.1 : 0.3);
+        const crysA = num("--glass-crystal-bg-a", dark ? 0.04 : 0.3);
         // Layer order: --glass-crystal-bg (background-COLOR) → solidify → wash → gloss. The solidify step
         // was missing, which is what put moonstone-night crystal 27.5 L below what it paints. Each layer
         // now composites in sRGB (see compositeSurface) rather than lerping OKLCH coordinates — on this
@@ -787,7 +782,7 @@ export function AutoForeground({ palette: paletteProp, ramp: rampProp }: AutoFor
       // four-term form crystal uses, since chakra bakes the same gloss. `adaptive` for the same reason
       // opaque is: an L88 body can sit on a dark page, and the theme ramp only spans the readable half.
       {
-        const bodyA = num("--glass-chakra-a", dark ? 0.58 : 0.62);
+        const bodyA = num("--glass-chakra-a", dark ? 0.65 : 0.62);
         /* --glass-chakra-bg is the background-COLOR and it is TRANSLUCENT (--glass-chakra-a, 0.62 light
            / 0.58 dark), so --glass-chakra-l was never the banding lightness on its own — the page shows
            through it. And --glass-chakra-stack-bg is the SAME stack crystal bakes (gloss triple, fresco
@@ -810,8 +805,8 @@ export function AutoForeground({ palette: paletteProp, ramp: rampProp }: AutoFor
             },
             [
               {
-                l: num("--glass-chakra-l", dark ? 28 : 88),
-                c: Math.min(tintC, num("--glass-chakra-c-max", dark ? 0.046 : 0.055)),
+                l: num("--glass-chakra-l", dark ? 21 : 88),
+                c: Math.min(tintC, num("--glass-chakra-c-max", dark ? 0.034 : 0.055)),
                 h: tintH,
                 a: bodyA,
               },

@@ -61,12 +61,28 @@ export const GLASS_TINT_PRESETS = [
     swatch: "oklch(94% 0.047 75)",
   },
   {
+    value: "topaz",
+    label: "Topaz",
+    h: 56,
+    c: 0.067,
+    a: 0.26,
+    swatch: "oklch(82% 0.14 56)",
+  },
+  {
     value: "amber",
     label: "Amber",
     h: 75,
     c: 0.062,
     a: 0.38,
     swatch: "oklch(85% 0.13 75)",
+  },
+  {
+    value: "tourmaline",
+    label: "Tourmaline",
+    h: 342,
+    c: 0.106,
+    a: 0.18,
+    swatch: "oklch(76% 0.16 342)",
   },
   {
     value: "rose",
@@ -91,6 +107,14 @@ export const GLASS_TINT_PRESETS = [
     c: 0.101,
     a: 0.15,
     swatch: "oklch(78% 0.13 300)",
+  },
+  {
+    value: "rhodolite",
+    label: "Rhodolite",
+    h: 322,
+    c: 0.106,
+    a: 0.17,
+    swatch: "oklch(77% 0.15 322)",
   },
   {
     value: "celestite",
@@ -179,14 +203,6 @@ export const GLASS_TINT_PRESETS = [
     c: 0.053,
     a: 0.5,
     swatch: "oklch(80% 0.11 215)",
-  },
-  {
-    value: "tourmaline",
-    label: "Tourmaline",
-    h: 342,
-    c: 0.106,
-    a: 0.18,
-    swatch: "oklch(76% 0.16 342)",
   },
 ] as const;
 

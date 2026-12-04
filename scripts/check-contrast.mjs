@@ -355,6 +355,7 @@ const SCENE_KNOWN = new Map(
     info: 74.6,
     lapis: 72.9,
     moonstone: 73.4,
+    rhodolite: 73.2,
     rose: 71.8,
     sapphire: 74.1,
     sodalite: 74.5,
@@ -509,6 +510,7 @@ const roleReport = [];
 const pairReport = [];
 const sceneReport = [];
 const statusReport = [];
+const fillStepChecks = [];
 
 for (const p of all) {
   for (const mode of ["light", "dark"]) {
@@ -524,17 +526,17 @@ for (const p of all) {
        lightness) or, at the default L72, dayWashCap. tokens.css evaluates the fits per scope; the mirrors
        are held equal to the CSS by tests/deep-night.test.ts and tests/vibrant-day.test.ts. The same min
        and cap AutoForeground models. */
-    const depth = resolve(p, mode, vars, "glass-night-depth", dark ? 35 : 100);
+    const depth = resolve(p, mode, vars, "glass-night-depth", dark ? 24 : 100);
     const washL = deepen(resolve(p, mode, vars, "glass-wash-l", dark ? 58 : 72), depth);
     const washCMult = resolve(p, mode, vars, "glass-wash-c-mult", 2.5);
     const washCMax = resolveDayPin(p, mode, "glass-wash-c-max", dayWashCap(h), nightWashCap(h));
     const washC = Math.min(c * washCMult, washCMax);
-    const opaqueL = resolve(p, mode, vars, "glass-opaque-l", dark ? 33.4 : 93);
-    const cScale = resolve(p, mode, vars, "glass-opaque-c-scale", dark ? 0.98 : 0.85);
+    const opaqueL = resolve(p, mode, vars, "glass-opaque-l", dark ? 22 : 93);
+    const cScale = resolve(p, mode, vars, "glass-opaque-c-scale", dark ? 0.64 : 0.85);
     /* A preset's --glass-opaque-c-max is its ceiling at the LIGHT floor; in dark, tokens.css's
        `.dark[data-glass-tint]` guard outranks it, so only a preset's own dark block can pin it there. */
     const cMax = dark
-      ? (p.dark.get("glass-opaque-c-max") ?? vars.dark.get("glass-opaque-c-max") ?? 0.12)
+      ? (p.dark.get("glass-opaque-c-max") ?? vars.dark.get("glass-opaque-c-max") ?? 0.07)
       : resolve(p, mode, vars, "glass-opaque-c-max", 0.055);
     const solidA = vars[mode].get("glass-solid-a") ?? 0.65;
 
@@ -542,7 +544,7 @@ for (const p of all) {
        — NOT --glass-opaque-*, which is what an opaque CARD paints. By day it sits at L92 with its own
        scale (×1.36) under a cap that follows the hue (92% of the L92 ceiling, dayBackingCap; the pale warm
        stone pins the flat one it had); at night tokens.css hands it the opaque floor's scale and cap. */
-    const solidifyL = resolve(p, mode, vars, "glass-solidify-l", dark ? 36.4 : 92);
+    const solidifyL = resolve(p, mode, vars, "glass-solidify-l", dark ? 23 : 92);
     const solidifyCScale = dark ? cScale : resolve(p, mode, vars, "glass-solidify-c-scale", GLASS_SOLIDIFY_C_SCALE_DAY);
     const solidifyCMax = resolveDayPin(p, mode, "glass-solidify-c-max", dayBackingCap(h), cMax);
 
@@ -935,16 +937,7 @@ for (const p of all) {
           }),
         );
         roleReport.push({ name: p.name, where: "both", token: fillName, value: Math.min(...steps.map(Math.abs)) * Math.sign(steps[0]), unit: "L", l: fill.l });
-        const above = steps.every((d) => d >= FILL_STEP);
-        const below = steps.every((d) => d <= -FILL_STEP);
-        if (!(above || (below && !liftable))) {
-          failures.push(
-            `[role] ${p.name} (night) — --${fillName} (L${fill.l.toFixed(1)}) sits ${steps.map((d) => d.toFixed(1)).join(" / ")} L from its sheer / opaque surface: ` +
-              (liftable
-                ? `it must sit at least ${FILL_STEP} L ABOVE both (a lift there still carries every pairing).`
-                : `it must sit at least ${FILL_STEP} L clear of both, on one side (night --${lKey}).`),
-          );
-        }
+        fillStepChecks.push({ name: p.name, fillName, lKey, fillL: fill.l, steps, liftable, pinned: p.dark.has(lKey) });
       }
     }
 
@@ -974,6 +967,25 @@ for (const p of all) {
           `Too close to the line to survive a rounding change; back the alpha (${a}) off a step.`,
       );
     }
+  }
+}
+
+/* Evaluate night role-fill steps: a preset-pinned fill (onyx, moonstone) is judged on its own liftability;
+   a fill sharing the global night token is globally liftable only if EVERY preset sharing that token can
+   lift it without failing any pairing. */
+for (const r of fillStepChecks) {
+  const effectiveLiftable = r.pinned
+    ? r.liftable
+    : fillStepChecks.filter((x) => !x.pinned && x.fillName === r.fillName).every((x) => x.liftable);
+  const above = r.steps.every((d) => d >= FILL_STEP);
+  const below = r.steps.every((d) => d <= -FILL_STEP);
+  if (!(above || (below && !effectiveLiftable))) {
+    failures.push(
+      `[role] ${r.name} (night) — --${r.fillName} (L${r.fillL.toFixed(1)}) sits ${r.steps.map((d) => d.toFixed(1)).join(" / ")} L from its sheer / opaque surface: ` +
+        (effectiveLiftable
+          ? `it must sit at least ${FILL_STEP} L ABOVE both (a lift there still carries every pairing).`
+          : `it must sit at least ${FILL_STEP} L clear of both, on one side (night --${r.lKey}).`),
+    );
   }
 }
 

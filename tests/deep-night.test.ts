@@ -40,7 +40,7 @@ import {
 } from "./theme-cascade";
 
 const SNAPSHOT = "tests/fixtures/deep-night-day.json";
-const NIGHT_DEPTH = 35;
+const NIGHT_DEPTH = 24;
 /** The tokens deep night touches, and the shipped day value of each one. */
 const TOKENS = {
   wash: "--glass-tint-wash",
@@ -134,17 +134,20 @@ describe("deep night: day is pinned", () => {
 });
 
 describe("deep night: night goes deep", () => {
-  it.each(SCOPES.map(label))("%s: the night wash and tonal gloss sit at the darker of their own lightness and 35", (name) => {
-    const tint = name === "(default)" ? undefined : name;
-    const night = html(true, tint);
-    const own = numberOf("--glass-wash-l", night);
-    const wash = colorOf(TOKENS.wash, night);
-    expect(wash.l, "the night wash is no lighter than the depth").toBeLessThanOrEqual(NIGHT_DEPTH);
-    expect(wash.l, "the darker of its own lightness and the depth").toBeCloseTo(Math.min(own, NIGHT_DEPTH), 6);
-    expect(colorOf(TOKENS.lustreWash, night).l).toBeCloseTo(wash.l, 6);
-    const glossOwn = numberOf("--glass-gloss-l", night);
-    expect(colorOf(TOKENS.gloss, night).l).toBeCloseTo(Math.min(glossOwn, NIGHT_DEPTH), 6);
-  });
+  it.each(SCOPES.map(label))(
+    "%s: the night wash sits at the darker of its own lightness and 24, while tonal gloss keeps its own lightness",
+    (name) => {
+      const tint = name === "(default)" ? undefined : name;
+      const night = html(true, tint);
+      const own = numberOf("--glass-wash-l", night);
+      const wash = colorOf(TOKENS.wash, night);
+      expect(wash.l, "the night wash is no lighter than the depth").toBeLessThanOrEqual(NIGHT_DEPTH);
+      expect(wash.l, "the darker of its own lightness and the depth").toBeCloseTo(Math.min(own, NIGHT_DEPTH), 6);
+      expect(colorOf(TOKENS.lustreWash, night).l).toBeCloseTo(wash.l, 6);
+      const glossOwn = numberOf("--glass-gloss-l", night);
+      expect(colorOf(TOKENS.gloss, night).l).toBeCloseTo(glossOwn, 6);
+    },
+  );
 
   it("keeps Onyx's own deeper wash (16), rather than lifting it to the depth", () => {
     expect(colorOf(TOKENS.wash, html(true, "onyx")).l).toBeCloseTo(16, 6);
@@ -261,7 +264,7 @@ describe("deep night: the night wash cap follows the hue", () => {
        tangent was negative out here and the cap clamped the wash to chroma 0. */
     const card = colorOf(TOKENS.wash, customNight(430, 0.07));
     expect(card.c).toBeCloseTo(Math.min(0.07 * 2.5, nightWashCap(70)), 9);
-    expect(card.c).toBeGreaterThan(0.06);
+    expect(card.c).toBeGreaterThan(NIGHT_WASH_CAP.floor);
     for (const h of [
       -120,
       -96,
@@ -270,16 +273,17 @@ describe("deep night: the night wash cap follows the hue", () => {
       630,
       750,
     ]) {
-      expect(nightWashCap(h), `h${h}`).toBeGreaterThanOrEqual(0.057);
+      expect(nightWashCap(h), `h${h}`).toBeGreaterThanOrEqual(NIGHT_WASH_CAP.floor);
       expect(nightWashCap(h), `h${h} is h${h - 360 * Math.floor(h / 360)}`).toBeCloseTo(nightWashCap(h - 360 * Math.floor(h / 360)), 5);
     }
   });
 
   it("gives a custom colour its own hue's cap, not a shared number, even inside a preset page", () => {
-    /* A custom blue at h268 holds 0.2268 at L35; the old flat guard (0.057) delivered a quarter of it. A
-       1° drag off lapis makes it a custom tint, and its wash must not fall from 0.2125 to that. */
+    /* A custom blue at h267 holds ~0.1563 at L24; a flat floor guard (0.039) would deliver a quarter of
+       it. A 1° drag off lapis makes it a custom tint, and its wash must keep its own hue ceiling. */
     const blue = colorOf(TOKENS.wash, customNight(267, 0.085));
-    expect(blue.c).toBeCloseTo(0.2125, 6);
+    expect(blue.c).toBeCloseTo(nightWashCap(267), 6);
+    expect(blue.c).toBeGreaterThan(0.15);
     /* Inside a lapis page, a scoped custom cyan takes its own hue's cap, never lapis's wider one. */
     const cyan = colorOf(TOKENS.wash, customNight(190, 0.09, "lapis"));
     expect(cyan.c).toBeCloseTo(nightWashCap(190), 9);
@@ -290,7 +294,7 @@ describe("deep night: the night wash cap follows the hue", () => {
     // The structure tokens.css and the fit script document; a reshaped table should say so here first.
     expect(NIGHT_WASH_CAP.groups.length).toBe(4);
     expect(NIGHT_WASH_CAP.cut).toBe(200);
-    expect(NIGHT_WASH_CAP.floor).toBe(0.057);
+    expect(NIGHT_WASH_CAP.floor).toBe(0.039);
   });
 
   it.each([
@@ -335,11 +339,11 @@ describe("deep night: the night role tokens", () => {
      state their own. */
   const NIGHT_L: Record<string, Partial<Record<"border" | "input" | "accent" | "secondary" | "muted", number>>> = {
     "": {
-      border: 65,
-      input: 65,
-      accent: 45,
-      secondary: 44,
-      muted: 24,
+      border: 62,
+      input: 62,
+      accent: 35,
+      secondary: 34,
+      muted: 14,
     },
     onyx: {
       border: 61,
@@ -349,14 +353,14 @@ describe("deep night: the night role tokens", () => {
       muted: 24,
     },
     moonstone: {
-      border: 76,
-      input: 76,
-      accent: 33,
-      secondary: 33,
-      muted: 33,
+      border: 74,
+      input: 74,
+      accent: 45,
+      secondary: 45,
+      muted: 24,
     },
     /* The four frescoes' night lines: their lit night sheets lift the card under the line, so each raises its
-       own past the app-wide 65 to clear WCAG's 3:1 (check-contrast [edge]); their fills keep the night's. */
+       own past the app-wide 62 to clear WCAG's 3:1 (check-contrast [edge]); their fills keep the night's. */
     sistine: {
       border: 76,
       input: 76,

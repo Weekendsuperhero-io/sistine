@@ -215,19 +215,19 @@ describe("AutoForeground on lapis, night (deep night)", () => {
   it("paints lapis's night wash at the depth, in gamut, at lapis's own chroma", () => {
     const wash = colorOf("--glass-tint-wash", NIGHT);
     expect(numberOf("--glass-wash-l", NIGHT)).toBe(46);
-    expect(wash.l).toBeCloseTo(35, 6);
-    // Lapis asks 0.085 × 2.5 = 0.2125, under its own L35 ceiling: its night pin keeps all of it.
-    expect(wash.c).toBeCloseTo(0.2125, 6);
+    expect(wash.l).toBeCloseTo(24, 6);
+    // Lapis asks 0.085 × 2.5 = 0.2125, capped at its L24 sRGB ceiling (~0.1547).
+    expect(wash.c).toBeCloseTo(nightWashCap(268), 6);
   });
 
-  it("solves the opaque card against the deep wash (L35), not lapis's own L46", async () => {
+  it("solves the opaque card against the deep wash (L24), not lapis's own L46", async () => {
     await mountLapisNight();
     const ink = parseOklch(read("--foreground-opaque"));
     if (!ink) throw new Error(`--foreground-opaque is not oklch: ${read("--foreground-opaque")}`);
     /* The opaque tier aims body 80 + LC_AIM_KNOWN 4 = 84 on whichever surface it modelled. Modelled at the
        depth, it reads 84 on the card the CSS paints; modelled at L46 (no min), it reads 84 on a card the
        CSS does not paint, and several Lc off on the real one. */
-    expect(Math.abs(apcaContrast(ink, opaqueCard(35)))).toBeCloseTo(84, 0);
+    expect(Math.abs(apcaContrast(ink, opaqueCard(24)))).toBeCloseTo(84, 0);
     expect(Math.abs(apcaContrast(ink, opaqueCard(46)))).not.toBeCloseTo(84, 0);
   });
 
@@ -275,13 +275,13 @@ describe("AutoForeground on a drag off lapis, night (snapshot path)", () => {
   const card = (washCap: number): OklchColor =>
     compositeSurface(
       {
-        l: 33.4,
-        c: Math.min(C * 0.98, 0.12),
+        l: 22,
+        c: Math.min(C * 0.64, 0.07),
         h: H,
       },
       [
         {
-          l: 35,
+          l: 24,
           c: Math.min(C * 2.5, washCap),
           h: H,
           a: A,
@@ -301,17 +301,21 @@ describe("AutoForeground on a drag off lapis, night (snapshot path)", () => {
           "--glass-tint-c": C,
           "--glass-tint-a": A,
           "--harmony-h": H,
-          "--glass-opaque-l": 33.4,
+          "--glass-opaque-l": 22,
           "--accent-h": Number.NaN,
           "--accent-c": 0.15,
         },
       }),
     );
-    await waitFor(() =>
-      expect(Math.abs(apcaContrast(parseOklch(read("--foreground-opaque")) as OklchColor, card(nightWashCap(H))))).toBeCloseTo(84, 0),
-    );
+    const realCard = card(nightWashCap(H));
+    const flatCard = card(0.039);
+    await waitFor(() => {
+      const ink = parseOklch(read("--foreground-opaque")) as OklchColor;
+      expect(ink.h).toBeCloseTo(realCard.h, 1);
+      expect(Math.abs(apcaContrast(ink, realCard))).toBeCloseTo(84, 0);
+    });
     const ink = parseOklch(read("--foreground-opaque")) as OklchColor;
-    expect(Math.abs(apcaContrast(ink, card(0.057)))).not.toBeCloseTo(84, 0);
+    expect(ink.h).not.toBeCloseTo(flatCard.h, 0);
   });
 });
 

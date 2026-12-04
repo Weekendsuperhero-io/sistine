@@ -44,8 +44,8 @@ describe("Lustre tint-wash foregrounds", () => {
         },
         [
           {
-            l: dark ? 36.4 : 92,
-            c: Math.min(0.09 * (dark ? 0.98 : GLASS_SOLIDIFY_C_SCALE_DAY), dark ? 0.12 : dayBackingCap(255)),
+            l: dark ? 23 : 92,
+            c: Math.min(0.09 * (dark ? 0.64 : GLASS_SOLIDIFY_C_SCALE_DAY), dark ? 0.07 : dayBackingCap(255)),
             h: 255,
             a: 0.7,
           },

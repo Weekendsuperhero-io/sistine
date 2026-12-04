@@ -232,11 +232,10 @@ describe("CrystalGlossDemo: tint auto-toggle", () => {
   });
 });
 
-describe("CrystalGlossDemo: the night depth caps the tonal Light", () => {
-  it("shows the capped value at night, and says why, rather than a number the gloss is not painted at", async () => {
-    /* Deep night: the engine paints the tonal gloss at the darker of --glass-gloss-l and
-       --glass-night-depth. A dark override of 70 is stored, and still written (it is the user's value),
-       but the surface sits at 35, so the readout shows 35 and names the cap. */
+describe("CrystalGlossDemo: tonal Light is uncoupled from night depth", () => {
+  it("shows the tonal Light value directly at night rather than capping it at --glass-night-depth", async () => {
+    /* Tonal gloss keeps its own lightness (66 at night, or the user's override) so Crystal and Chakra
+       shine over the deep L22–24 floor like Lustre does. */
     localStorage.setItem(
       L_KEY,
       JSON.stringify({
@@ -244,14 +243,14 @@ describe("CrystalGlossDemo: the night depth caps the tonal Light", () => {
       }),
     );
     root().classList.add("dark");
-    root().style.setProperty("--glass-night-depth", "35");
+    root().style.setProperty("--glass-night-depth", "24");
     render(<CrystalGlossDemo />);
     await waitFor(() => expect(inlineL()).toBe("70"));
-    expect(screen.getByText("35%")).toBeInTheDocument();
-    expect(screen.getByText(/night caps the tonal gloss at L35/)).toBeInTheDocument();
+    expect(screen.getByText("70%")).toBeInTheDocument();
+    expect(screen.queryByText(/night caps/)).not.toBeInTheDocument();
   });
 
-  it("leaves day untouched: the depth is 100 there and binds nothing", async () => {
+  it("leaves day untouched", async () => {
     localStorage.setItem(
       L_KEY,
       JSON.stringify({

@@ -12,7 +12,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { apcaContrast } from "@/lib/oklch-utils";
+import { apcaContrast, maxSrgbChroma } from "@/lib/oklch-utils";
+import { compile } from "../scripts/lib/css-math.mjs";
 import { colorOf, html, presetNames } from "./theme-cascade";
 
 /** The declaration `name` in the first rule of tokens.css whose selector list starts with `selectorStart`. */
@@ -36,19 +37,24 @@ function declaration(css: string, selectorStart: string, name: string): string {
 describe("the default Button's twin", () => {
   const tokens = readFileSync(join(process.cwd(), "app/theme/tokens.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
-  it("caps by day with the night wash's own L35 fit, copied as written", () => {
-    const nightWash = declaration(
-      tokens,
-      '.dark,\n.dark[data-glass-tint],\n.dark [data-glass-tint]:not(:where([data-mode="inverse"], [data-mode="inverse"] *)),\n:root [data-mode="inverse"]:not(:where(.dark, .dark *, :root[data-glass-tint="onyx"] *)),\n:root [data-mode="night"],\n[data-mode="inverse"]:not(:where(.dark, .dark *, :root[data-glass-tint="onyx"] *)) [data-glass-tint],\n[data-mode="night"] [data-glass-tint] {',
-      "--glass-wash-c-max",
-    );
+  it("caps by day with the L35 sRGB ceiling fit so day mode stays untouched", () => {
     const twinDay = declaration(
       tokens,
       ':root,\n[data-glass-tint],\n[data-mode="inverse"],\n[data-mode="night"] {\n  --glass-wash-hue-hi',
       "--twin-c-max",
     );
-    expect(nightWash.length).toBeGreaterThan(400);
-    expect(twinDay).toBe(nightWash);
+    expect(twinDay.length).toBeGreaterThan(400);
+    const cap = compile(twinDay.replaceAll("var(--glass-wash-hue)", "HUE"), [
+      "HUE",
+    ]);
+    for (let h = -180; h <= 180; h++) {
+      const c = cap({
+        HUE: h,
+      }).v;
+      const ceil = maxSrgbChroma(35, ((h % 360) + 360) % 360);
+      expect(c, `h${h}`).toBeLessThanOrEqual(ceil);
+      expect(c, `h${h}`).toBeGreaterThanOrEqual(0.9 * ceil);
+    }
   });
 
   it.each(presetNames())("reads on %s, by day and at night, and is the other mode's surface", (preset) => {

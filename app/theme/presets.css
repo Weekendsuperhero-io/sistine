@@ -189,6 +189,19 @@
   --glass-wash-c-max: 0.2706;
   --glass-opaque-c-max: 0.065;
 }
+[data-glass-tint="rhodolite"],
+:where(:root.dark[data-glass-tint="rhodolite"]) [data-mode="inverse"],
+:where(:root[data-glass-tint="rhodolite"]:not(:where(.dark))) [data-mode="inverse"],
+:where(:root[data-glass-tint="rhodolite"]) [data-mode="night"] {
+  /* Rhodolite — vivid magenta-violet, between amethyst (h300, L55) and tourmaline (h342, L67). h322's
+     sRGB chroma peaks at L66; chroma matches tourmaline's 0.106 so dark surfaces stay inside gamut. */
+  --glass-tint-h: 322;
+  --glass-tint-c: 0.106;
+  --glass-tint-a: 0.17;
+  --glass-wash-l: 66%;
+  --glass-wash-c-max: 0.2886;
+  --glass-opaque-c-max: 0.094;
+}
 [data-glass-tint="rose"],
 :where(:root.dark[data-glass-tint="rose"]) [data-mode="inverse"],
 :where(:root[data-glass-tint="rose"]:not(:where(.dark))) [data-mode="inverse"],
@@ -221,6 +234,19 @@
   --glass-wash-l: 67%;
   --glass-wash-c-max: 0.2022;
   --glass-opaque-c-max: 0.062;
+}
+[data-glass-tint="topaz"],
+:where(:root.dark[data-glass-tint="topaz"]) [data-mode="inverse"],
+:where(:root[data-glass-tint="topaz"]:not(:where(.dark))) [data-mode="inverse"],
+:where(:root[data-glass-tint="topaz"]) [data-mode="night"] {
+  /* Topaz — imperial flame orange, between carnelian (h38, L67) and amber (h75, L81). h56's sRGB
+     chroma peaks at L74, landing on the step between them. */
+  --glass-tint-h: 56;
+  --glass-tint-c: 0.067;
+  --glass-tint-a: 0.26;
+  --glass-wash-l: 74%;
+  --glass-wash-c-max: 0.1669;
+  --glass-opaque-c-max: 0.071;
 }
 [data-glass-tint="citrine"],
 :where(:root.dark[data-glass-tint="citrine"]) [data-mode="inverse"],
@@ -368,6 +394,14 @@
 [data-mode="night"] [data-glass-tint="carnelian"] {
   --glass-tint-a: 0.45;
 }
+.dark[data-glass-tint="topaz"],
+.dark [data-glass-tint="topaz"]:not(:where([data-mode="inverse"], [data-mode="inverse"] *)),
+:root[data-glass-tint="topaz"]:not(:where(.dark)) [data-mode="inverse"],
+:root[data-glass-tint="topaz"] [data-mode="night"],
+[data-mode="inverse"]:not(:where(.dark, .dark *, :root[data-glass-tint="onyx"] *)) [data-glass-tint="topaz"],
+[data-mode="night"] [data-glass-tint="topaz"] {
+  --glass-tint-a: 0.39;
+}
 .dark[data-glass-tint="amber"],
 .dark [data-glass-tint="amber"]:not(:where([data-mode="inverse"], [data-mode="inverse"] *)),
 :root[data-glass-tint="amber"]:not(:where(.dark)) [data-mode="inverse"],
@@ -464,6 +498,14 @@
 [data-mode="night"] [data-glass-tint="amethyst"] {
   --glass-tint-a: 0.54;
 }
+.dark[data-glass-tint="rhodolite"],
+.dark [data-glass-tint="rhodolite"]:not(:where([data-mode="inverse"], [data-mode="inverse"] *)),
+:root[data-glass-tint="rhodolite"]:not(:where(.dark)) [data-mode="inverse"],
+:root[data-glass-tint="rhodolite"] [data-mode="night"],
+[data-mode="inverse"]:not(:where(.dark, .dark *, :root[data-glass-tint="onyx"] *)) [data-glass-tint="rhodolite"],
+[data-mode="night"] [data-glass-tint="rhodolite"] {
+  --glass-tint-a: 0.47;
+}
 .dark[data-glass-tint="tourmaline"],
 .dark [data-glass-tint="tourmaline"]:not(:where([data-mode="inverse"], [data-mode="inverse"] *)),
 :root[data-glass-tint="tourmaline"]:not(:where(.dark)) [data-mode="inverse"],
@@ -559,12 +601,13 @@
      - Fills 0.33, RECESSED: no fill can sit 8 L above an L46 card and still carry readable text (the strong
        ink drops under the body floor past ~L52), so its fills go 8 L under its L41 glass instead, as all
        of them did before deep night ([role] accepts either side, held consistently). */
-  --border-l: 0.76;
-  --input-l: 0.76;
+  --border-l: 0.74;
+  --input-l: 0.74;
+  --glass-border-ink-default-a: 0.62;
   --input-fill-a: 8%;
-  --accent-bg-l: 0.33;
-  --secondary-l: 0.33;
-  --muted-l: 0.33;
+  --accent-bg-l: 0.45;
+  --secondary-l: 0.45;
+  --muted-l: 0.24;
   /* The selected chip (an active tab, an on toggle) darkens here instead of lifting: a white lift over this
      pale floor lands at L55–58, where even the strong ink reads 68–73 Lc; a black one at the same alpha
      keeps it 88+, and recesses like the fills. */
@@ -574,8 +617,8 @@
      The backing under sheer glass stays at that L52; the opaque card sits three points lower (49) for the
      same reason every dark opaque card does (tokens.css): it carries the wash now, with no page showing
      through it. */
-  --glass-solidify-l: 52;
-  --glass-opaque-l: 49;
+  --glass-solidify-l: 40;
+  --glass-opaque-l: 38;
   --glass-opaque-c-scale: 0.44;
   /* Static -opaque tier baselines. These flipped polarity with the floor: on the old cream L84.9 they were
      dark warm literals, and on an L52 stone they have to be light or SSR's first paint is dark-on-dark.
@@ -592,7 +635,7 @@
      floor one point above it.
      The hue stays 75 deliberately. Cutting CHROMA is what moves this off the tan family; lightness alone
      does not, and a cool hue would contradict the warm cream light mode keeps at L94. */
-  --glass-chakra-l: 51;
+  --glass-chakra-l: 39;
   --glass-chakra-c-max: 0.021;
   /* Same reasoning as the -opaque baselines above, and flipped with them: an L51 body needs LIGHT text. */
   --foreground-chakra: oklch(1 0 75);

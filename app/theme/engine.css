@@ -470,11 +470,10 @@
 [data-mode="night"] {
   /* The tonal ink as its own token (not inline in the fallback below) so check-gamut's scraper, which
      reads `--x: <L> <chroma> <h>` declarations, still sweeps it.
-     DEEP NIGHT, as the wash (block B): the DARKER of --glass-gloss-l and --glass-night-depth, so the night
-     gloss sits at L35 (100 by day changes nothing). That caps an inline --glass-gloss-l too, the crystal
-     demo's Light slider included: at night the theme decides how light the gloss may go. The white and hue
-     flavors keep their own lightness. */
-  --glass-gloss-ink-tonal: calc(min(var(--glass-gloss-l, 94), var(--glass-night-depth, 100)) * 1%)
+     The tonal ink keeps its own mode lightness (--glass-gloss-l: 97 by day, 66 at night, matching
+     Lustre's L68 specular), uncoupled from --glass-night-depth so Crystal and Chakra shine over the
+     deep L22–24 night floor instead of flattening into it. */
+  --glass-gloss-ink-tonal: calc(var(--glass-gloss-l, 94) * 1%)
     min(calc(var(--glass-tint-c) * var(--glass-gloss-tint, 2)), var(--glass-gloss-c-max, 0.3)) var(--glass-tint-h);
   --glass-gloss-ink: var(--glass-gloss-ink-white, var(--glass-gloss-ink-tonal));
   /* The frame's stops: its alpha, how deep its band runs across the height (y) and the width (x), the
