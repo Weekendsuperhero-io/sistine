@@ -69,6 +69,14 @@ export const GLASS_TINT_PRESETS = [
     swatch: "oklch(85% 0.13 75)",
   },
   {
+    value: "tourmaline",
+    label: "Tourmaline",
+    h: 342,
+    c: 0.106,
+    a: 0.18,
+    swatch: "oklch(76% 0.16 342)",
+  },
+  {
     value: "rose",
     label: "Rose",
     h: 8,
@@ -179,14 +187,6 @@ export const GLASS_TINT_PRESETS = [
     c: 0.053,
     a: 0.5,
     swatch: "oklch(80% 0.11 215)",
-  },
-  {
-    value: "tourmaline",
-    label: "Tourmaline",
-    h: 342,
-    c: 0.106,
-    a: 0.18,
-    swatch: "oklch(76% 0.16 342)",
   },
 ] as const;
 

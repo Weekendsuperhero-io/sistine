@@ -700,7 +700,7 @@ export function GlassTintSwitcher() {
           ].map((p) => chip(p.value, p.label, p.swatch, base === p.value, () => choose(p)))}
           {PAIRS.map((p) => chip(p.id, p.label, p.swatch, base === p.id, () => choosePair(p.id)))}
           {PRESETS.filter((p) => !FRESCOES.has(p.value) && p.value !== "selenite" && p.value !== "onyx")
-            .sort((x, y) => (x.value === "moonstone" ? -1 : y.value === "moonstone" ? 1 : x.h - y.h))
+            .sort((x, y) => (x.value === "moonstone" ? -1 : y.value === "moonstone" ? 1 : ((x.h + 30) % 360) - ((y.h + 30) % 360)))
             .map((p) => chip(p.value, p.label, p.swatch, base === p.value, () => choose(p)))}
         </div>
 
