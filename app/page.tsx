@@ -118,27 +118,33 @@ export default function Home() {
   return (
     <div className="min-h-screen transition-colors duration-300 relative">
       <div className="relative z-10">
-        {/* ───────────────────── Hero ───────────────────── */}
-        <section className="container mx-auto px-4 pt-24 pb-32 md:pt-32 md:pb-40">
-          <div className="max-w-3xl mx-auto text-center">
+        {/* ───────────────────── Hero ─────────────────────
+            The first screen is the backdrop. The horizon scenes put their subject on the skyline
+            (shipit sets the waterline at 65vh, the sun on the horizon), so a display headline here
+            covers the picture. The slogan is a caption in the open sky, and the section is a full
+            screen tall so the pitch below it starts after the subject, header included. */}
+        <section className="container mx-auto min-h-svh px-4 pt-6">
+          <h1 className="max-w-2xl text-balance font-display text-2xl font-bold leading-snug tracking-tight sm:text-3xl">
+            <span className="text-foreground">Beautiful interfaces</span>
+            <br />
+            <GradientText>made with diffused light.</GradientText>
+          </h1>
+          {/* Middle dot (U+00B7), not a full stop: it sits on the midline between the words. */}
+          <p className="mt-3 font-display text-xs font-bold tracking-[0.22em] text-foreground sm:text-sm">HUE · OPACITY · REACT</p>
+        </section>
+
+        {/* ───────────────── Component Showcase ───────────────── */}
+        <section className="container mx-auto px-4 pb-32">
+          <div className="mx-auto mb-16 flex max-w-xl flex-col items-center gap-5 text-center">
             {/* Over the bare scene, not a surface: it keeps the blur and the shadow a Badge leaves off by default. */}
-            <Badge blur flat={false} className="mb-8 px-4 py-1.5 text-sm">
-              <Sparkles className="h-3.5 w-3.5 mr-1.5" />
-              55 Glass Components
+            <Badge blur flat={false} className="px-4 py-1.5 text-sm">
+              <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+              55 components
             </Badge>
-
-            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight mb-8 leading-[1.08] text-balance">
-              <span className="text-foreground">Beautiful interfaces,</span>
-              <br />
-              <GradientText>built with glass materials.</GradientText>
-            </h1>
-
-            <p className="text-lg md:text-xl text-muted-foreground mb-12 max-w-2xl mx-auto leading-relaxed text-pretty">
-              Drop-in replacements for shadcn/ui, built on what colour does to light on its way through: layered translucency, cut edges, and a
-              spectrum of stone tints that retune the whole system from a single&nbsp;hue.
+            <p className="text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
+              Drop-in replacements for shadcn/ui. Light diffused through sheer glass, cut crystal, solid lucite, and gemstone tints from a single hue.
             </p>
-
-            <div className="flex items-center justify-center gap-4 flex-wrap mb-12">
+            <div className="flex flex-wrap items-center justify-center gap-3">
               <Button asChild size="lg" effect="glow">
                 <Link href="/docs/getting-started">
                   Get Started
@@ -149,28 +155,23 @@ export default function Home() {
                 <Link href="/components">Browse Components</Link>
               </Button>
             </div>
-
             <button
               type="button"
               aria-label={copied ? "Install command copied" : "Copy install command"}
-              className="glass w-full max-w-xl mx-auto flex items-center justify-between gap-3 px-5 py-3 font-mono text-sm rounded-xl cursor-pointer transition active:scale-[0.98]"
+              className="glass flex w-full max-w-xl cursor-pointer items-center justify-between gap-3 rounded-xl px-5 py-3 font-mono text-sm transition active:scale-[0.98]"
               onClick={handleCopy}
             >
-              <code className="text-foreground/70 truncate select-all">{INSTALL_COMMAND}</code>
+              <code className="truncate text-foreground/70 select-all">{INSTALL_COMMAND}</code>
               {copied ? (
-                <Check className="h-4 w-4 text-green-500 shrink-0" />
+                <Check className="h-4 w-4 shrink-0 text-green-500" />
               ) : (
-                <Copy className="h-4 w-4 shrink-0 text-muted-foreground hover:text-foreground transition-colors" />
+                <Copy className="h-4 w-4 shrink-0 text-muted-foreground transition-colors hover:text-foreground" />
               )}
             </button>
           </div>
-        </section>
-
-        {/* ───────────────── Component Showcase ───────────────── */}
-        <section className="container mx-auto px-4 pb-32">
-          <div className="max-w-3xl mx-auto text-center mb-16">
-            <h2 className="text-2xl md:text-3xl font-semibold text-foreground mb-3">Components that speak for themselves</h2>
-            <p className="text-muted-foreground max-w-lg mx-auto">Real UI patterns built entirely with glass materials.</p>
+          <div className="mx-auto mb-16 max-w-3xl text-center">
+            <h2 className="mb-3 text-2xl font-semibold text-foreground md:text-3xl">Components that speak for themselves</h2>
+            <p className="mx-auto max-w-lg text-muted-foreground">Real UI patterns, each one able to wear any of the six materials.</p>
           </div>
 
           {/* Surface switcher — swaps the material-system axes on every card below. */}
@@ -546,7 +547,7 @@ export default function Home() {
         {/* ───────────────── Features ───────────────── */}
         <section className="container mx-auto px-4 pb-32">
           <div className="max-w-3xl mx-auto text-center mb-14">
-            <h2 className="text-2xl md:text-3xl font-semibold text-foreground mb-3">Why glass materials?</h2>
+            <h2 className="text-2xl md:text-3xl font-semibold text-foreground mb-3">Why these materials?</h2>
             <p className="text-muted-foreground">Everything you need to ship polished interfaces.</p>
           </div>
 
@@ -555,7 +556,7 @@ export default function Home() {
               {
                 icon: Zap,
                 title: "55 Components",
-                desc: "Buttons, cards, dialogs, selects, tabs, and more: all glass-ready out of the box.",
+                desc: "Buttons, cards, dialogs, selects, tabs, and more, each ready for every material.",
               },
               {
                 icon: Palette,

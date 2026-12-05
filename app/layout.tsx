@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { ThemeProvider } from "next-themes";
 import { AutoForeground } from "@/components/auto-foreground";
 import { BackgroundProvider } from "@/components/background-provider";
@@ -22,6 +23,16 @@ const geistMono = Geist_Mono({
   ],
 });
 
+/* Display face for the hero lockup only. Melodrama Bold is the 700 cut (Indian Type Foundry,
+   Fontshare, ITF Free Font License — self-hosted, not part of the theme a consumer installs). */
+const melodrama = localFont({
+  src: "./fonts/Melodrama-Bold.woff2",
+  weight: "700",
+  style: "normal",
+  variable: "--font-melodrama",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "Sistine - Component Library",
   description:
@@ -42,7 +53,7 @@ export default function RootLayout({
       suppressHydrationWarning
       data-glass-tint="amethyst"
       data-glass="crystal"
-      className={`${geistSans.variable} ${geistMono.variable}`}
+      className={`${geistSans.variable} ${geistMono.variable} ${melodrama.variable}`}
     >
       <body className="antialiased">
         <ThemeProvider attribute="class" defaultTheme="dark" disableTransitionOnChange>
