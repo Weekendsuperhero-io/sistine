@@ -21,7 +21,6 @@ import {
 import Link from "next/link";
 import * as React from "react";
 import { toast } from "sonner";
-import { GradientText } from "@/components/gradient-text";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -36,11 +35,14 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { MATERIALS } from "@/lib/material";
+import { getUiComponents } from "@/lib/registry";
 import { cn } from "@/lib/utils";
 
 /* The page's material copy is written from MATERIALS (the section's heading, names and tabs, and the
    features card): written out by hand, it said "Five distinct materials" and "5 Materials" and left
-   Lustre out after Lustre shipped. */
+   Lustre out after Lustre shipped. The component count is the same list the components page shows:
+   registry items whose source lives in components/ui/. */
+const COMPONENT_COUNT = getUiComponents().length;
 const COUNT_WORDS = [
   "No",
   "One",
@@ -124,13 +126,9 @@ export default function Home() {
             covers the picture. The slogan is a caption in the open sky, and the section is a full
             screen tall so the pitch below it starts after the subject, header included. */}
         <section className="container mx-auto min-h-svh px-4 pt-6">
-          <h1 className="max-w-2xl text-balance font-display text-2xl font-bold leading-snug tracking-tight sm:text-3xl">
-            <span className="text-foreground">Beautiful interfaces</span>
-            <br />
-            <GradientText>made with diffused light.</GradientText>
-          </h1>
           {/* Middle dot (U+00B7), not a full stop: it sits on the midline between the words. */}
-          <p className="mt-3 font-display text-xs font-bold tracking-[0.22em] text-foreground sm:text-sm">HUE · OPACITY · REACT</p>
+          <h1 className="font-display text-2xl font-bold tracking-[0.22em] text-foreground sm:text-3xl">HUE · OPACITY · REACT</h1>
+          <p className="mt-3 font-display text-sm font-bold text-muted-foreground sm:text-base">{COMPONENT_COUNT} components</p>
         </section>
 
         {/* ───────────────── Component Showcase ───────────────── */}
@@ -139,7 +137,7 @@ export default function Home() {
             {/* Over the bare scene, not a surface: it keeps the blur and the shadow a Badge leaves off by default. */}
             <Badge blur flat={false} className="px-4 py-1.5 text-sm">
               <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-              55 components
+              {COMPONENT_COUNT} components
             </Badge>
             <p className="text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
               Drop-in replacements for shadcn/ui. Light diffused through sheer glass, cut crystal, solid lucite, and gemstone tints from a single hue.
@@ -555,7 +553,7 @@ export default function Home() {
             {[
               {
                 icon: Zap,
-                title: "55 Components",
+                title: `${COMPONENT_COUNT} Components`,
                 desc: "Buttons, cards, dialogs, selects, tabs, and more, each ready for every material.",
               },
               {
