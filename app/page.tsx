@@ -21,6 +21,7 @@ import {
 import Link from "next/link";
 import * as React from "react";
 import { toast } from "sonner";
+import { GradientText } from "@/components/gradient-text";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -121,24 +122,23 @@ export default function Home() {
     <div className="min-h-screen transition-colors duration-300 relative">
       <div className="relative z-10">
         {/* ───────────────────── Hero ─────────────────────
-            The first screen is the backdrop. The horizon scenes put their subject on the skyline
-            (shipit sets the waterline at 65vh, the sun on the horizon), so a display headline here
-            covers the picture. The slogan is a caption in the open sky, and the section is a full
-            screen tall so the pitch below it starts after the subject, header included. */}
-        <section className="container mx-auto min-h-svh px-4 pt-6">
+            The first screen is the backdrop, with the lockup centered on it. The headline takes the
+            theme gradient (GradientText reads --gradient-text, which follows the live tint). */}
+        <section className="container mx-auto flex min-h-svh flex-col items-center justify-center px-4 text-center">
           {/* Middle dot (U+00B7), not a full stop: it sits on the midline between the words. */}
-          <h1 className="font-display text-2xl font-bold tracking-[0.22em] text-foreground sm:text-3xl">HUE · OPACITY · REACT</h1>
-          <p className="mt-3 font-display text-sm font-bold text-muted-foreground sm:text-base">{COMPONENT_COUNT} components</p>
+          <h1 className="max-w-5xl text-balance font-display text-5xl font-bold leading-[0.95] tracking-[0.06em] sm:text-6xl md:text-7xl lg:text-8xl">
+            <GradientText>HUE · OPACITY · REACT</GradientText>
+          </h1>
+          {/* Over the bare scene, not a surface: it keeps the blur and the shadow a Badge leaves off by default. */}
+          <Badge blur flat={false} className="mt-8 px-4 py-1.5 text-sm">
+            <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+            {COMPONENT_COUNT} components
+          </Badge>
         </section>
 
         {/* ───────────────── Component Showcase ───────────────── */}
         <section className="container mx-auto px-4 pb-32">
           <div className="mx-auto mb-16 flex max-w-xl flex-col items-center gap-5 text-center">
-            {/* Over the bare scene, not a surface: it keeps the blur and the shadow a Badge leaves off by default. */}
-            <Badge blur flat={false} className="px-4 py-1.5 text-sm">
-              <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-              {COMPONENT_COUNT} components
-            </Badge>
             <p className="text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
               Drop-in replacements for shadcn/ui. Light diffused through sheer glass, cut crystal, solid lucite, and gemstone tints from a single hue.
             </p>
