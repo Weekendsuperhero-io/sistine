@@ -675,18 +675,29 @@ function tintCast(l: number, c: number, h: number, tintC: number): string {
   return `color-mix(in oklch, oklch(${l} ${c} ${h}), oklch(${l} ${tintC} var(--glass-tint-h, ${h})) calc(var(--sw-cast) * max(0, cos(calc((var(--glass-tint-h, ${h}) - ${h}) * 1deg)))))`;
 }
 
+/**
+ * The selector of a scene's NIGHT rules, with `rest` its descendant part if any (`" .au-b"`). A scene is at
+ * night inside a dark page unless it was told its mode, and whenever it was told night: the `mode` prop
+ * writes `data-pat-mode` on the scene's root, so a page can show a day scene while it is dark and a night
+ * scene while it is light. Both halves weigh (0,2,0) and up, as `.dark [data-pattern]` alone did (`:where`
+ * adds nothing), so a night rule still outranks its day rule and no other rule changes rank.
+ */
+function night(pattern: PatternStyle, rest = ""): string {
+  return `.dark [data-pattern="${pattern}"]:where(:not([data-pat-mode]))${rest},\n[data-pattern="${pattern}"][data-pat-mode="night"]${rest}`;
+}
+
 // Synthwave / Tron horizon — two variants: `synthwave` (outrun sun) and `moonrise` (purple-blue moon),
 // each with a DAY and a NIGHT palette so the scene follows the light/dark toggle. Every scene color is a
-// --sw-* custom property: day values sit on [data-pattern="…"], night values under .dark
-// (the injected <style> is plain global CSS and the wrapper descends from html.dark), and the structural
-// rules read the vars — so the mode flip is pure CSS, no re-render. The grid + horizon glow ride --sw-line
-// (accent hue, else the tint's hue, else the scene's own --sw-line-h: pink by day and Tron cyan by night
-// for the sun, violet for the moon; see --sw-follow, and moonrise's night keeps its violet); by day the
-// sky/ground also take a gentle cast of the theme tint (--sw-cast, gated on tint chroma so neutral stays
-// the authored scene). Layers back→front: sky gradient (.sw-scene) · stars (day-hidden via --sw-stars-o) ·
-// disc · ground (hides the disc's dip) · horizon glow · floor-grid. The floor uses PARENT perspective
-// (.sw-floor, perspective-origin at the horizon) so lines converge at the horizon, not the near edge. The
-// lone motion is the grid's compositor-only translateY scroll.
+// --sw-* custom property: day values sit on [data-pattern="…"], night values under night() (inside .dark,
+// or told night by the `mode` prop; the injected <style> is plain global CSS and the wrapper descends from
+// html.dark), and the structural rules read the vars — so the mode flip is pure CSS, no re-render. The grid
+// + horizon glow ride --sw-line (accent hue, else the tint's hue, else the scene's own --sw-line-h: pink
+// by day and Tron cyan by night for the sun, violet for the moon; see --sw-follow, and moonrise's night
+// keeps its violet); by day the sky/ground also take a gentle cast of the theme tint (--sw-cast, gated on
+// tint chroma so neutral stays the authored scene). Layers back→front: sky gradient (.sw-scene) · stars
+// (day-hidden via --sw-stars-o) · disc · ground (hides the disc's dip) · horizon glow · floor-grid. The
+// floor uses PARENT perspective (.sw-floor, perspective-origin at the horizon) so lines converge at the
+// horizon, not the near edge. The lone motion is the grid's compositor-only translateY scroll.
 const SYNTHWAVE_STYLES = `
 [data-pattern="synthwave"],
 [data-pattern="moonrise"] {
@@ -701,15 +712,18 @@ const SYNTHWAVE_STYLES = `
   --sw-hue: calc(var(--sw-line-h) + (var(--glass-tint-h, 0) - var(--sw-line-h)) * var(--sw-follow));
 }
 [data-pattern="synthwave"] {
-  /* DAY — an outrun SUNSET on the sand. The night scene is neon on dark ground; by day the old palette
-     inverted it into dark teal lines on a near-white floor (lines L 0.48 on ground L 0.91, the lower sky
-     at L 0.90 in the same pink), which read as graph paper with no horizon. Now: a peach band at the
-     skyline, a warm sand floor deepening from peach to coral toward the viewer, and the lines and horizon
-     glow in the chosen colour (hot pink for a neutral theme). The upper sky keeps the theme cast; from the
-     band down it is authored, as dune's is, or the cast muddies the sunset. Every authored colour sits
-     inside sRGB. The lines may not: at L 0.62 the cyans and blues top out below C 0.21 (celestite's ceiling
-     is 0.13), and the browser maps them in. Every preset's lines read on the sand, warm ones included: they
-     are more saturated than the floor, and citrine's are the faintest, an olive. */
+  /* DAY — an outrun SUNSET. The night scene is neon on dark ground; by day the old palette inverted it
+     into dark teal lines on a near-white floor (lines L 0.48 on ground L 0.91, the lower sky at L 0.90 in
+     the same pink), which read as graph paper with no horizon. Now: a peach band at the skyline, and the
+     lines, the horizon glow and the floor between the lines all in the chosen colour (hot pink for a
+     neutral theme): the floor a pale wash of it deepening toward the viewer, the lines the same hue
+     deeper, so the cells and their lines read as one colour in two tones. (The floor was a peach-to-coral
+     sand, which under pink lines was two colours fighting: the owner's call, 2026-12-09.) The upper sky
+     keeps the theme cast; the band is authored, as dune's is, or the cast muddies the sunset. Every
+     authored colour sits inside sRGB, the floor and the bloom at every hue. The lines may not: at L 0.62
+     the cyans and blues top out below C 0.21 (celestite's ceiling is 0.13), and the browser maps them in.
+     The lines read on the floor by lightness (0.62 on 0.8 to 0.9) whatever the hue. The floor's chroma
+     follows the accent's, so a muted accent gets a muted floor, never one brighter than its lines. */
   --sw-line-h: 355; /* the day lines' own hue (hot pink), for a pale tint; see --sw-follow */
   /* Day tint cast — how much of the theme tint bleeds into the upper sky. Gated on the tint's chroma, so the
      near-neutral default (c 0.018 → ~9%) keeps the authored scene and jewels/frescoes (c 0.06–0.1) get a
@@ -722,11 +736,11 @@ const SYNTHWAVE_STYLES = `
   --sw-sky-b: ${tintCast(0.88, 0.05, 275, 0.06)};
   --sw-sky-c: oklch(0.88 0.06 40);
   --sw-sky-d: oklch(0.9 0.06 60);
-  --sw-ground-a: oklch(0.86 0.07 60);
-  --sw-ground-b: oklch(0.7 0.11 30);
+  --sw-ground-a: oklch(0.9 min(calc(var(--accent-c, 0.21) * 0.2), 0.04) var(--accent-h, var(--sw-hue)));
+  --sw-ground-b: oklch(0.8 min(calc(var(--accent-c, 0.21) * 0.43), 0.09) var(--accent-h, var(--sw-hue)));
   --sw-below: var(--sw-ground-a); /* the 58% sky stop = the ground glimpse; MUST match --sw-ground-a or a seam shows */
   --sw-glow-core: oklch(0.8 min(var(--accent-c, 0.12), 0.12) var(--accent-h, var(--sw-hue)));
-  --sw-glow-bloom: oklch(0.85 0.075 30 / 0.5);
+  --sw-glow-bloom: oklch(0.85 min(var(--accent-c, 0.07), 0.07) var(--accent-h, var(--sw-hue)) / 0.5);
   --sw-disc-1: oklch(0.58 0.24 352); /* sun stops, slightly deepened vs night so the disc separates from the peach horizon */
   --sw-disc-2: oklch(0.65 0.22 6);
   --sw-disc-3: oklch(0.72 0.18 42);
@@ -735,7 +749,7 @@ const SYNTHWAVE_STYLES = `
   --sw-disc-glow: oklch(0.7 0.19 20 / 0.35);
   --sw-stars-o: 0; /* stars hidden by day (also gates the Muse constellation) */
 }
-.dark [data-pattern="synthwave"] {
+${night("synthwave")} {
   /* NIGHT — the original neon scene, its grid in the chosen colour (Tron cyan for a pale tint) */
   --sw-line-h: 195;
   --sw-line: oklch(0.82 0.19 var(--accent-h, var(--sw-hue)));
@@ -777,7 +791,7 @@ const SYNTHWAVE_STYLES = `
   --sw-disc-glow: oklch(0.85 0.05 280 / 0.35);
   --sw-stars-o: 0;
 }
-.dark [data-pattern="moonrise"] {
+${night("moonrise")} {
   /* NIGHT — the original midnight scene, verbatim */
   --sw-line: oklch(0.72 0.16 var(--accent-h, var(--sw-line-h)));
   --sw-sky-a: oklch(0.09 0.05 265);
@@ -964,7 +978,7 @@ const CLOUDS_STYLES = `
   --sw-disc-glow: oklch(0.82 0.16 var(--sun-h) / 0.4);
   --sw-stars-o: 0;
 }
-.dark [data-pattern="clouds"] {
+${night("clouds")} {
   /* NIGHT — a moonlit slate deck under deep navy, and the moon comes forward */
   /* The same theme cast as the day sky (--sw-cast, from the tint's chroma): the night sky ignored the tint
      entirely, the one horizon scene that looked the same in every theme after dark. */
@@ -979,8 +993,8 @@ const CLOUDS_STYLES = `
   --cl-m-lo: oklch(0.375 0.04 266);
   --cl-n-hi: oklch(0.53 0.05 271);
   --cl-n-lo: oklch(0.415 0.042 267);
-  /* Back to a moon: the day block above turns the sun on and the moon off, and .dark only overrides
-     what it declares — so both gates have to be flipped back here explicitly. */
+  /* Back to a moon: the day block above turns the sun on and the moon off, and the night block only
+     overrides what it declares — so both gates have to be flipped back here explicitly. */
   --sw-sun-o: 0;
   --sw-moon-o: 1;
   --sw-sun-d: none;
@@ -1266,7 +1280,7 @@ const DUNE_STYLES = `
   --sw-disc-glow: oklch(0.8 0.17 var(--sun-h) / 0.45);
   --sw-stars-o: 0;
 }
-.dark [data-pattern="dune"] {
+${night("dune")} {
   /* NIGHT — cool indigo dunes under a warm desert moon, on the same aerial-perspective ladder: the
      farthest ridge sits at the horizon sky's value and the near ones fall away to near-black. */
   --du-sky-a: oklch(0.09 0.04 270);
@@ -1872,7 +1886,7 @@ const AURORA_STYLES = `
   --sw-disc-glow: oklch(0.8 0.17 var(--au-h) / 0.4);
   --sw-stars-o: 0;
 }
-.dark [data-pattern="aurora"] {
+${night("aurora")} {
   /* NIGHT — vivid curtains over dark water, on the same photographic falloff: deep at the zenith,
      opening toward the horizon rather than staying flat. */
   --au-sky-a: oklch(0.07 0.025 268);
@@ -2047,7 +2061,7 @@ const AURORA_STYLES = `
 [data-pattern="aurora"] .au-b {
   --au-lo: 0.3;
 }
-.dark [data-pattern="aurora"] .au-b {
+${night("aurora", " .au-b")} {
   --au-lo: 0.75;
 }
 /* The water sheet. Like the cloud sea and the sand ground, its top edge is masked to nothing so the
@@ -2124,10 +2138,10 @@ const AURORA_STYLES = `
    reflections askew at the waterline until something remounted the scene. Hidden, it keeps swaying in step
    and draws nothing. */
 [data-pattern="aurora"] .au-flat,
-.dark [data-pattern="aurora"] .au-streaks {
+${night("aurora", " .au-streaks")} {
   visibility: hidden;
 }
-.dark [data-pattern="aurora"] .au-flat {
+${night("aurora", " .au-flat")} {
   visibility: visible;
 }
 /* The ripples FADE IN below the waterline, from nothing at the line to full 6vh down: real ripple lines
@@ -3250,7 +3264,7 @@ const FOREST_STYLES = `
   --sw-disc-glow: oklch(0.82 0.16 var(--sun-h) / 0.45);
   --sw-stars-o: 0;
 }
-.dark [data-pattern="forest"] {
+${night("forest")} {
   /* NIGHT — the same ridges under a cold moon: navy sky, silver fog, and the ladder compressed toward
      black so the far ridges still sit just under the sky's value. */
   --fo-sky-a: oklch(0.09 0.035 262);
@@ -3823,7 +3837,7 @@ const PEAKS_STYLES = `
   --sw-disc-glow: oklch(0.82 0.16 var(--sun-h) / 0.45);
   --sw-stars-o: 0;
 }
-.dark [data-pattern="peaks"] {
+${night("peaks")} {
   /* NIGHT — the range under the moon: navy sky, moonlit snow, the ridge ladder compressed toward black. */
   --pk-sky-a: oklch(0.09 0.035 262);
   --pk-sky-b: oklch(0.12 0.045 266);
@@ -4099,7 +4113,7 @@ const MEADOW_STYLES = `
   --sw-disc-glow: oklch(0.85 0.14 var(--sun-h) / 0.42);
   --sw-stars-o: 0;
 }
-.dark [data-pattern="meadow"] {
+${night("meadow")} {
   /* NIGHT — the same hills under the moon: navy sky, dark blue-green hills, faint moonlit crests. */
   --mw-sky-a: oklch(0.09 0.035 262);
   --mw-sky-b: oklch(0.12 0.045 266);
@@ -7262,7 +7276,7 @@ const SHIPIT_STYLES = `
   --sw-disc-glow: oklch(0.84 0.15 var(--sun-h) / 0.42);
   --sw-stars-o: 0;
 }
-.dark [data-pattern="shipit"] {
+${night("shipit")} {
   /* NIGHT — the same sea under the moon: navy sky, dark swell with a silver path to the moon, and the
      liner a black shape picked out by its lit windows, their light streaking the water. */
   --sh-sky-a: oklch(0.09 0.035 262);
@@ -7554,7 +7568,7 @@ ${stopRules(".sh-ship", ".sh-blink", ".sh-hero-dark", ".sh-hero")}`;
 // colour where it agrees, the nebulae in that colour, and the glints SOFTENED but kept (identity over astronomy — hiding the stars would
 // leave an empty gradient; the Tron scenes can hide theirs because the sun/grid carry the scene).
 // Same mode recipe as the other scenes: --sf-* palette vars, day on [data-pattern="starfield"], night
-// verbatim under .dark. The star dots themselves stay white in both modes — only their layer's opacity
+// verbatim under night(). The star dots themselves stay white in both modes — only their layer's opacity
 // flips, via the shared --sw-stars-o gate (which the Muse constellation also rides).
 const STARFIELD_STYLES = `
 [data-pattern="starfield"] {
@@ -7598,7 +7612,7 @@ const STARFIELD_STYLES = `
      across the dot goes 0.333 -> 0.655, i.e. an effective +14.4 L over the L-0.78 sky instead of +7.3. */
   --star-core: 60%;
 }
-.dark [data-pattern="starfield"] {
+${night("starfield")} {
   /* NIGHT — a deep blue field (selenite's, h 250) with the chosen colour in the nebulae, by the day's rule.
      The sky used to BE the chosen colour at L 0.19, which read as night only for the blues and violets:
      amber and carnelian made it brown, citrine and peridot olive. Now it leans toward the colour as far as
@@ -7875,7 +7889,7 @@ const PAC_STYLES = `
   --pac-wall-stripe: oklch(0.62 0.11 var(--glass-tint-h));
   --pac-wall-edge: oklch(0.52 0.13 var(--glass-tint-h));
 }
-.dark [data-pattern="chase"] {
+${night("chase")} {
   /* NIGHT — the original CRT palette (pellets now hue-track the tint like the walls always did). */
   --pac-bg: oklch(0.12 0.025 var(--glass-tint-h));
   --pac-pellet: oklch(0.82 0.05 var(--glass-tint-h));
@@ -8316,6 +8330,10 @@ export type PatternBackgroundProps = {
    *  flat when still (see FloorGrid), so the old advice to draw those two swatches last no longer applies.
    *  Measured in Safari Technology Preview's WebKit, a 13-swatch picker adds none (it was 109). */
   preview?: boolean;
+  /** The scene's day or night palette, whatever the page's mode. Left out, a scene follows the page: night
+   *  inside `.dark`, day outside it. Dots, grid and mesh draw on the page's `--background`, so their ground
+   *  is the caller's to paint. */
+  mode?: "day" | "night";
 };
 
 /** A full-viewport, pure-CSS pattern wallpaper. Recolors with the live tint; sprites tile a field. */
@@ -8334,6 +8352,7 @@ function PatternScene({
   ship = "liner",
   tileScale,
   preview = false,
+  mode,
 }: PatternBackgroundProps) {
   // The scene root. Only the page's own backdrop is promoted (see glass-backdrop-layer in the theme).
   const root = `fixed inset-0 -z-10 ${preview ? "" : "glass-backdrop-layer "}overflow-hidden pointer-events-none transition-[background-color] duration-500`;
@@ -8365,6 +8384,7 @@ function PatternScene({
         data-pattern="chase"
         data-pat-static={patStatic}
         data-pat-preview={patPreview}
+        data-pat-mode={mode}
       >
         <SceneStyles name="chase" css={PAC_STYLES} />
         <div className="pac-scene">
@@ -8429,7 +8449,7 @@ function PatternScene({
         style={
           {
             // Scene colors (incl. --sw-line) live in SYNTHWAVE_STYLES' [data-pattern] palette blocks so the
-            // .dark day/night switch can override them — an inline declaration would beat every stylesheet rule.
+            // night() day/night switch can override them — an inline declaration would beat every stylesheet rule.
             // Sun/moon horizontal placement (left/center/right).
             "--sw-disc-x": discX,
             // Grid scroll pace — one cell every --pat-dur seconds (shared pace across animated patterns).
@@ -8440,6 +8460,7 @@ function PatternScene({
         data-pattern={style}
         data-pat-static={patStatic}
         data-pat-preview={patPreview}
+        data-pat-mode={mode}
       >
         <SceneStyles name="sky" css={SKY_STYLES} />
         <SceneStyles name="synthwave" css={SYNTHWAVE_STYLES} />
@@ -8474,7 +8495,7 @@ function PatternScene({
         style={
           {
             // Moon placement (left/center/right) + the shared animated-pattern pace; scene colors live in
-            // CLOUDS_STYLES' [data-pattern] palette blocks so the .dark day/night switch can override them.
+            // CLOUDS_STYLES' [data-pattern] palette blocks so the night() day/night switch can override them.
             "--sw-disc-x": discX,
             "--pat-dur": patDur,
             "--pat-wc": patWc,
@@ -8483,6 +8504,7 @@ function PatternScene({
         data-pattern="clouds"
         data-pat-static={patStatic}
         data-pat-preview={patPreview}
+        data-pat-mode={mode}
       >
         <SceneStyles name="sky" css={SKY_STYLES} />
         <SceneStyles name="clouds" css={CLOUDS_STYLES} />
@@ -8548,6 +8570,7 @@ function PatternScene({
         data-pattern="dune"
         data-pat-static={patStatic}
         data-pat-preview={patPreview}
+        data-pat-mode={mode}
       >
         <SceneStyles name="sky" css={SKY_STYLES} />
         <SceneStyles name="dune" css={DUNE_STYLES} />
@@ -8613,6 +8636,7 @@ function PatternScene({
         data-pattern="aurora"
         data-pat-static={patStatic}
         data-pat-preview={patPreview}
+        data-pat-mode={mode}
       >
         <SceneStyles name="sky" css={SKY_STYLES} />
         <SceneStyles name="aurora" css={AURORA_STYLES} />
@@ -8711,6 +8735,7 @@ function PatternScene({
         data-pattern="forest"
         data-pat-static={patStatic}
         data-pat-preview={patPreview}
+        data-pat-mode={mode}
       >
         <SceneStyles name="sky" css={SKY_STYLES} />
         <SceneStyles name="forest" css={FOREST_STYLES} />
@@ -8778,6 +8803,7 @@ function PatternScene({
         data-pattern="peaks"
         data-pat-static={patStatic}
         data-pat-preview={patPreview}
+        data-pat-mode={mode}
       >
         <SceneStyles name="sky" css={SKY_STYLES} />
         <SceneStyles name="peaks" css={PEAKS_STYLES} />
@@ -8820,6 +8846,7 @@ function PatternScene({
         data-pattern="meadow"
         data-pat-static={patStatic}
         data-pat-preview={patPreview}
+        data-pat-mode={mode}
       >
         <SceneStyles name="sky" css={SKY_STYLES} />
         <SceneStyles name="meadow" css={MEADOW_STYLES} />
@@ -8863,6 +8890,7 @@ function PatternScene({
         data-pattern="shipit"
         data-pat-static={patStatic}
         data-pat-preview={patPreview}
+        data-pat-mode={mode}
       >
         <SceneStyles name="sky" css={SKY_STYLES} />
         <SceneStyles name="shipit" css={SHIPIT_STYLES} />
@@ -8901,12 +8929,12 @@ function PatternScene({
     );
   }
   if (style === "starfield") {
-    // Scene colors live in STARFIELD_STYLES' palette blocks (an inline background would beat the .dark
+    // Scene colors live in STARFIELD_STYLES' palette blocks (an inline background would beat the night()
     // day/night flip); only the star GLINTS — white in both modes — are painted inline, on their own
     // layer so the palette's --sw-stars-o can dim them by day.
     const stars = STAR_GRADIENTS.slice(0, STAR_COUNT[density]).join(", ");
     return (
-      <div className={root} data-pattern="starfield" data-pat-preview={patPreview}>
+      <div className={root} data-pattern="starfield" data-pat-preview={patPreview} data-pat-mode={mode}>
         <SceneStyles name="starfield" css={STARFIELD_STYLES} />
         <div className="sf-scene" />
         <div
@@ -8919,5 +8947,5 @@ function PatternScene({
       </div>
     );
   }
-  return <div className={root} style={styleFor(style, density, tileScale)} data-pattern={style} data-pat-preview={patPreview} />;
+  return <div className={root} style={styleFor(style, density, tileScale)} data-pattern={style} data-pat-preview={patPreview} data-pat-mode={mode} />;
 }
