@@ -13,6 +13,11 @@ import {
 } from "@/components/pattern-background";
 import { GLASS_TINT_PRESETS } from "@/lib/glass-presets";
 
+/** The selector of a scene's night rules as the stylesheet writes it, whitespace collapsed: inside a dark
+ *  page unless the scene was told its mode, or told night. */
+const nightOf = (pattern: string, rest = "") =>
+  `.dark [data-pattern="${pattern}"]:where(:not([data-pat-mode]))${rest}, [data-pattern="${pattern}"][data-pat-mode="night"]${rest}`;
+
 /**
  * A scene stops for two reasons — `prefers-reduced-motion` and Speed 0 — and the
  * bug these tests pin is the two DRIFTING APART: every scene honoured reduced
@@ -601,7 +606,7 @@ describe("shipit", () => {
   it("lights its windows yellow by night, and only by night", () => {
     const html = markup();
     const day = rule(html, '[data-pattern="shipit"]');
-    const night = rule(html, '.dark [data-pattern="shipit"]');
+    const night = rule(html, nightOf("shipit"));
     for (const lit of [
       "sh-port-lit",
       "sh-win-lit",
@@ -884,7 +889,7 @@ describe("starfield, the chosen colour in the nebulae", () => {
       .replace(/\s+/g, " ")
       .trim();
   const DAY = '[data-pattern="starfield"]';
-  const NIGHT = '.dark [data-pattern="starfield"]';
+  const NIGHT = nightOf("starfield");
   const rad = Math.PI / 180;
   const [amber, sapphire] = [
     "amber",
@@ -981,7 +986,7 @@ describe("synthwave and moonrise grid lines, in the chosen colour", () => {
       355,
     ],
     [
-      '.dark [data-pattern="synthwave"]',
+      nightOf("synthwave"),
       195,
     ],
     [
@@ -1004,9 +1009,9 @@ describe("synthwave and moonrise grid lines, in the chosen colour", () => {
     }
     expect(decl('[data-pattern="synthwave"]', "--sw-glow-core")).toMatch(/var\(--accent-h, var\(--sw-hue\)\)\)$/);
     expect(decl('[data-pattern="moonrise"]', "--sw-glow-core")).toMatch(/var\(--accent-h, var\(--sw-hue\)\)\)$/);
-    expect(decl('.dark [data-pattern="synthwave"]', "--sw-glow-core")).toBe("var(--sw-line)");
+    expect(decl(nightOf("synthwave"), "--sw-glow-core")).toBe("var(--sw-line)");
     // Moonrise's night keeps its violet: only the accent knob moves it.
-    expect(decl('.dark [data-pattern="moonrise"]', "--sw-line")).toMatch(/var\(--accent-h, var\(--sw-line-h\)\)\)$/);
+    expect(decl(nightOf("moonrise"), "--sw-line")).toMatch(/var\(--accent-h, var\(--sw-line-h\)\)\)$/);
   });
 
   it("follows every preset but the pale ones, which keep the scene's own colours", () => {
@@ -1022,6 +1027,78 @@ describe("synthwave and moonrise grid lines, in the chosen colour", () => {
       for (const preset of GLASS_TINT_PRESETS) {
         expect(hue(own, preset.h, preset.c), `${preset.value} (c ${preset.c}) in ${rule}`).toBeCloseTo(PALE.has(preset.value) ? own : preset.h, 9);
       }
+    }
+  });
+
+  it("draws synthwave's day floor in its lines' colour, paler, so a cell and its lines are one colour", () => {
+    // The floor was a peach-to-coral sand under hot pink lines: two colours (the owner, 2026-12-09).
+    const DAY = '[data-pattern="synthwave"]';
+    const hue = "var(--accent-h, var(--sw-hue))";
+    const lightness = (name: string) => Number(decl(DAY, name)!.match(/^oklch\(([\d.]+) /)![1]);
+    for (const name of [
+      "--sw-line",
+      "--sw-ground-a",
+      "--sw-ground-b",
+      "--sw-glow-bloom",
+    ]) {
+      expect(decl(DAY, name), name).toContain(` ${hue}`);
+    }
+    // Lines darkest, then the near floor, then the far floor at the horizon.
+    expect(lightness("--sw-line")).toBeLessThan(lightness("--sw-ground-b"));
+    expect(lightness("--sw-ground-b")).toBeLessThan(lightness("--sw-ground-a"));
+    // A muted accent mutes the floor with it, so the floor is never more vivid than its lines.
+    for (const name of [
+      "--sw-ground-a",
+      "--sw-ground-b",
+    ]) {
+      expect(decl(DAY, name), name).toMatch(/^oklch\([\d.]+ min\(calc\(var\(--accent-c, 0\.21\) \* [\d.]+\), [\d.]+\) /);
+    }
+  });
+});
+
+describe("a scene's day or night, whatever the page's mode", () => {
+  const markupOf = (style: (typeof PATTERN_STYLES)[number], mode?: "day" | "night") =>
+    renderToStaticMarkup(<PatternBackground style={style} mode={mode} />);
+  const all = PATTERN_STYLES.map((style) => markupOf(style)).join("\n");
+  const css = [
+    ...all.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g),
+  ]
+    .map((m) => m[1])
+    .join("\n")
+    .replace(/\/\*[\s\S]*?\*\//g, "");
+  const selectors = [
+    ...css.matchAll(/([^{}]*)\{[^{}]*\}/g),
+  ].map(([, selector]) => selector.replace(/\s+/g, " ").trim());
+
+  it("writes the mode it was told on every scene's root, and none when it was not told", () => {
+    const root = (style: (typeof PATTERN_STYLES)[number], mode?: "day" | "night") =>
+      markupOf(style, mode).match(new RegExp(`<div[^>]*data-pattern="${style}"[^>]*>`))?.[0];
+    for (const style of PATTERN_STYLES) {
+      for (const mode of [
+        "day",
+        "night",
+      ] as const) {
+        expect(root(style, mode), `${style} ${mode}`).toContain(`data-pat-mode="${mode}"`);
+      }
+      expect(root(style), style).toBeDefined();
+      expect(root(style), style).not.toContain("data-pat-mode");
+    }
+  });
+
+  it("answers every night rule to a scene told night, and none to a scene told day", () => {
+    // A rule written `.dark [data-pattern="x"]` alone would still paint a scene told day by night in a
+    // dark page. Every night rule is the pair night() writes, weighing what the bare rule did.
+    const parts = selectors.flatMap((list) => list.split(",").map((s) => s.trim()));
+    const dark = parts.filter((s) => s.includes(".dark"));
+    expect(dark.length).toBeGreaterThanOrEqual(14);
+    for (const part of dark) {
+      const m = part.match(/^\.dark \[data-pattern="([a-z]+)"\]:where\(:not\(\[data-pat-mode\]\)\)(.*)$/);
+      expect(m, part).not.toBeNull();
+      expect(parts, part).toContain(`[data-pattern="${m![1]}"][data-pat-mode="night"]${m![2]}`);
+    }
+    // And nothing else answers to a mode: a day rule is the scene's own, under any page.
+    for (const part of parts.filter((s) => s.includes("data-pat-mode") && !s.includes(".dark"))) {
+      expect(part).toMatch(/^\[data-pattern="[a-z]+"\]\[data-pat-mode="night"\]/);
     }
   });
 });
@@ -1084,7 +1161,7 @@ describe("forest treelines", () => {
     // whole paint invalid, and the part silently draws nothing: the middle ridge's trunks did exactly that.
     const html = markup();
     const day = html.match(/(?:^|\n)\[data-pattern="forest"\]\s*\{([^}]+)\}/)?.[1] ?? "";
-    const night = html.match(/(?:\.dark|:is\([^)]*\.dark[^)]*\))\s+\[data-pattern="forest"\]\s*\{([^}]+)\}/)?.[1] ?? "";
+    const night = html.match(/\[data-pattern="forest"\]\[data-pat-mode="night"\]\s*\{([^}]+)\}/)?.[1] ?? "";
     const used = new Set(
       [
         ...html.matchAll(/var\(--(fo-r\d(?:-[a-z]+)*)\)/g),
@@ -1200,8 +1277,8 @@ describe("aurora day reflection", () => {
     ].filter(([, selector]) => selector.split(",").some((s) => /\.au-(flat|streaks)$/.test(s.trim())));
     const gates = rules.filter(([, , body]) => /\b(display|visibility)\s*:/.test(body));
     expect(gates.map(([, selector]) => selector.replace(/\s+/g, " ").trim())).toEqual([
-      '[data-pattern="aurora"] .au-flat, .dark [data-pattern="aurora"] .au-streaks',
-      '.dark [data-pattern="aurora"] .au-flat',
+      `[data-pattern="aurora"] .au-flat, ${nightOf("aurora", " .au-streaks")}`,
+      nightOf("aurora", " .au-flat"),
     ]);
     for (const [selector, , body] of gates) expect(body, selector.trim()).not.toMatch(/\bdisplay\s*:/);
   });
