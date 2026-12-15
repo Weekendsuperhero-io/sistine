@@ -88,17 +88,17 @@ for (const st of sceneStyles) {
   }
 }
 
-/* [disc-gates] Each disc's opacity gate (--sw-sun-o / --sw-moon-o) has a display twin (--sw-sun-d /
-   --sw-moon-d) that takes the hidden disc out of the render tree: at opacity 0 it is still a promoted,
-   invisible layer. A palette block that declares either of a pair must declare both, and they must agree
-   (0 ↔ none, anything else ↔ block), or a mode shows a disc it means to hide, or hides one it shows. */
+/* [disc-gates] Each disc/star opacity gate (--sw-sun-o / --sw-moon-o / --sw-stars-o) has a display twin
+   (--sw-sun-d / --sw-moon-d / --sw-stars-d) that takes the hidden layer out of the render tree: at opacity 0
+   it is still laid out and carried through its filter/masks. A palette block that declares either of a pair
+   must declare both, and they must agree (0 ↔ none, anything else ↔ block). */
 let gatedBlocks = 0;
 for (const st of sceneStyles) {
   /* Template placeholders out too: a declaration's `${tintCast(…)}` brings braces into the block, and split
      there the block's gates went unseen (12 of the 24 at the time, and the check still passed). */
   const body = st.body.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\$\{[^{}]*\}/g, "0");
   for (const [, selector, decls] of body.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
-    for (const disc of ["sun", "moon"]) {
+    for (const disc of ["sun", "moon", "stars"]) {
       const o = decls.match(new RegExp(`--sw-${disc}-o:\\s*([^;]+);`))?.[1].trim();
       const d = decls.match(new RegExp(`--sw-${disc}-d:\\s*([^;]+);`))?.[1].trim();
       if (o === undefined && d === undefined) continue;
