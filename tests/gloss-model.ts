@@ -320,7 +320,7 @@ export function resolveLayer(layer: string, w: number, h: number): Layer | null 
   let head = "";
   if (!COLOUR_START.test(args[0])) {
     head = args.shift() ?? "";
-    const sp = /\s+in\s+([a-z]+)$/.exec(head);
+    const sp = /(?:^|\s+)in\s+([a-z]+)$/.exec(head);
     if (sp) {
       space = sp[1];
       head = head.slice(0, sp.index).trim();

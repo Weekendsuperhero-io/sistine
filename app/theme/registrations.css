@@ -70,6 +70,15 @@
   inherits: false;
 }
 
+/* The tint wash colour (engine.css block B), read twice in --glass-wash-layer and baked into every glass,
+   frosted, crystal and chakra stack. Registered as <color> so each stack carries one token per stop rather
+   than duplicating the wash's full oklch() expression (check-theme [token-budget]). */
+@property --glass-tint-wash {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
 /* The far edges' ink in the crystal gloss's FRAME shape (engine.css block C): the ink at the frame's alpha,
    or at 0 in the bevel. Registered as a colour so every crystal and chakra stack carries it as one token
    rather than the ink's whole expression twice over: the stacks sit near the token budget (check-theme

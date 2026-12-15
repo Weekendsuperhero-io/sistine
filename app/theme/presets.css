@@ -723,8 +723,9 @@
       )
       var(--glass-tint-h)
   );
-  --srf-backing: linear-gradient(var(--srf-solidify-bg), var(--srf-solidify-bg));
+  --srf-backing: linear-gradient(in srgb, var(--srf-solidify-bg), var(--srf-solidify-bg));
   --srf-film: linear-gradient(
+    in srgb,
     color-mix(in oklch, var(--srf-solidify-bg) calc(max(0, 1 - var(--srf-tint-a) / var(--glass-tint-a)) * 100%), transparent),
     color-mix(in oklch, var(--srf-solidify-bg) calc(max(0, 1 - var(--srf-tint-a) / var(--glass-tint-a)) * 100%), transparent)
   );

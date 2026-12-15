@@ -9,6 +9,7 @@ import {
   PatternBackground,
   SHIP_KINDS,
   type ShipKind,
+  srgbSceneGradients,
   stopRules,
 } from "@/components/pattern-background";
 import { GLASS_TINT_PRESETS } from "@/lib/glass-presets";
@@ -1226,7 +1227,7 @@ describe("aurora rays", () => {
           .match(/--au-rays:\s*([^;]+);/)?.[1]
           .trim() ?? "";
       // One period per tile: held open at 0 and at the full tile width.
-      expect(rays, layer).toMatch(/^repeating-linear-gradient\(to right, transparent 0, /);
+      expect(rays, layer).toMatch(/^repeating-linear-gradient\(to right in srgb, transparent 0, /);
       expect(rays, layer).toMatch(/, transparent var\(--au-tile\)\)$/);
       expect(rays, layer).not.toMatch(/\d%/);
     }
@@ -1397,5 +1398,63 @@ describe("chase", () => {
   it("gives every lane a still pose", () => {
     expect(html.match(/--pac-x:\d+vw;--ghost-x:\d+vw/g)).toHaveLength(2 * 5);
     expect(html.match(/--pac-y:\d+vh;--ghost-y:\d+vh/g)).toHaveLength(2 * 2);
+  });
+});
+
+describe("WebKit sRGB scene gradient routing & hidden layer gates", () => {
+  it("routes oklch/var linear, radial, and conic scene gradients to in srgb while preserving explicit color spaces and sRGB masks", () => {
+    const input = [
+      ".a { background: linear-gradient(to bottom, var(--sw-line) 0 2px, transparent 2px); }",
+      ".b { background: linear-gradient(var(--du-light, 160deg), var(--du-g-hi) 0%, var(--du-g-lo) 100%); }",
+      ".c { background: radial-gradient(40% 5% at 50% 56%, var(--du-veil) 0 10%, transparent 80%); }",
+      ".d { background: radial-gradient(110vh 34vh at 50% var(--mw-crest) in oklab, var(--mw-hi), transparent); }",
+      ".e { mask-image: linear-gradient(to top, #000 50%, transparent 96%); }",
+      ".f { background: repeating-conic-gradient(from 3deg at var(--sw-disc-x, 50%) var(--fo-disc-y), var(--fo-ray) 0deg, transparent 1.6deg 5.3deg); }",
+    ].join("\n");
+
+    const out = srgbSceneGradients(input);
+    expect(out).toContain("linear-gradient(to bottom in srgb, var(--sw-line) 0 2px, transparent 2px)");
+    expect(out).toContain("linear-gradient(var(--du-light, 160deg) in srgb, var(--du-g-hi) 0%, var(--du-g-lo) 100%)");
+    expect(out).toContain("radial-gradient(40% 5% at 50% 56% in srgb, var(--du-veil) 0 10%, transparent 80%)");
+    expect(out).toContain("radial-gradient(110vh 34vh at 50% var(--mw-crest) in oklab, var(--mw-hi), transparent)");
+    expect(out).toContain("mask-image: linear-gradient(to top, #000 50%, transparent 96%)");
+    expect(out).toContain(
+      "repeating-conic-gradient(from 3deg at var(--sw-disc-x, 50%) var(--fo-disc-y) in srgb, var(--fo-ray) 0deg, transparent 1.6deg 5.3deg)",
+    );
+  });
+
+  it("routes inline geometric patterns (dots, grid, mesh) to in srgb", () => {
+    for (const style of [
+      "dots",
+      "grid",
+      "mesh",
+    ] as const) {
+      const html = renderToStaticMarkup(<PatternBackground style={style} />);
+      expect(html, style).toContain("in srgb");
+    }
+  });
+
+  it("omits invisible sand veil and grain layers when Dune sand is still", () => {
+    const still = render(<PatternBackground style="dune" sand="still" />);
+    expect(still.container.querySelector(".du-veils")).toBeNull();
+    expect(still.container.querySelector(".du-grains")).toBeNull();
+    still.unmount();
+
+    const breeze = render(<PatternBackground style="dune" sand="breeze" />);
+    expect(breeze.container.querySelector(".du-veils")).not.toBeNull();
+    expect(breeze.container.querySelectorAll(".du-grains")).toHaveLength(2);
+    breeze.unmount();
+  });
+
+  it("pairs display gates on day/night-hidden masked and filtered layers across scenes", () => {
+    const css = [
+      renderToStaticMarkup(<PatternBackground style="forest" />),
+      renderToStaticMarkup(<PatternBackground style="aurora" />),
+    ].join("\n");
+    expect(css).toMatch(/\.fo-rays\s*\{[^}]*display:\s*var\(--sw-sun-d,\s*block\)/);
+    expect(css).toMatch(/\.au-sunsky\s*\{[^}]*display:\s*var\(--sw-sun-d,\s*none\)/);
+    expect(css).toMatch(/\.au-cirrus\s*\{[^}]*display:\s*var\(--sw-sun-d,\s*none\)/);
+    expect(css).toMatch(/\.sw-stars\s*\{[^}]*display:\s*var\(--sw-stars-d,\s*block\)/);
+    expect(css).toMatch(/\.star-muse\s*\{[^}]*display:\s*var\(--sw-stars-d,\s*block\)/);
   });
 });

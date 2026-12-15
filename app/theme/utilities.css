@@ -71,7 +71,7 @@
   /* --glass-solidify-BG, not --glass-opaque-bg: the backing under sheer glass is its own surface now
      (engine.css / tokens.css). In dark the two resolve identically, so this is a light-mode change. */
   --glass-solidify-fill: color-mix(in oklch, var(--glass-solidify-bg, var(--glass-opaque-bg)) calc(var(--glass-opacity, 0.7) * 100%), transparent);
-  --glass-solidify: linear-gradient(var(--glass-solidify-fill), var(--glass-solidify-fill));
+  --glass-solidify: linear-gradient(in srgb, var(--glass-solidify-fill), var(--glass-solidify-fill));
   /* --srf-hover leads the stack because a hover/selection wash has to sit ON the material, not under it.
      `hover:bg-accent` sets background-COLOR, which is the bottom of the box — beneath all 14 image layers
      the glass stack paints, of which the solidify floor alone is 70% opaque. At most ~30% of the accent
@@ -236,7 +236,7 @@
    NON-glass variants (outline/default paint no material, so nothing covers it there). */
 @utility glass-hover-accent {
   &:hover {
-    --srf-hover: linear-gradient(var(--glass-hover-wash), var(--glass-hover-wash));
+    --srf-hover: linear-gradient(in srgb, var(--glass-hover-wash), var(--glass-hover-wash));
   }
 }
 

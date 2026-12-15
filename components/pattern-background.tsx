@@ -392,10 +392,128 @@ const MUSE_STYLES = `
      starfield the gate is 1 in BOTH modes now, so this sits at a flat 0.9 — the constellation is an
      easter egg and reads a touch under the field it hides in, rather than being mode-dependent. */
   opacity: calc(0.9 * var(--sw-stars-o, 1));
+  display: var(--sw-stars-d, block);
 }
 .star-muse circle {
   fill: oklch(0.96 0.04 var(--muse-h));
 }`;
+
+const SCENE_GRADIENT_RE = /(?:repeating-)?(?:linear|radial|conic)-gradient\(/g;
+const SCENE_COLORSPACE_RE =
+  /\bin\s+(?:srgb|srgb-linear|display-p3|display-p3-linear|a98-rgb|prophoto-rgb|rec2020|xyz(?:-d50|-d65)?|lab|oklab|lch|oklch|hsl|hwb)\b/i;
+const SCENE_LINEAR_DIR_RE = /^(?:to\s+(?:top|bottom|left|right)(?:\s+(?:top|bottom|left|right))?|-?(?:\d+(?:\.\d+)?|\.\d+)(?:deg|grad|rad|turn))$/i;
+const SCENE_RADIAL_PRELUDE_RE = /^(?:(?:circle|ellipse|closest-side|closest-corner|farthest-side|farthest-corner)\b|.*\bat\s+)/i;
+const SCENE_CONIC_PRELUDE_RE = /^(?:from\s+|at\s+)/i;
+
+function stripTopParens(input: string): string {
+  let out = "";
+  let depth = 0;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    if (ch === "(") depth++;
+    else if (ch === ")") depth = Math.max(0, depth - 1);
+    else if (depth === 0) out += ch;
+  }
+  return out;
+}
+
+function isSceneLinearDirection(arg: string): boolean {
+  const s = arg.replace(/\s+/g, " ").trim();
+  if (SCENE_LINEAR_DIR_RE.test(stripTopParens(s).replace(/\s+/g, " ").trim())) return true;
+  if (/^(?:calc|var)\(/i.test(s) && s.endsWith(")") && /(?:deg|grad|rad|turn)\b/i.test(s)) return true;
+  return false;
+}
+
+/**
+ * Route scene CSS gradients that use `oklch(...)` or custom-property stops (which resolve to `oklch(...)`)
+ * onto `in srgb` interpolation when no explicit interpolation space is declared.
+ *
+ * Apple WebKit/CoreGraphics falls off its hardware `CGGradient` fast path into software
+ * `GradientRendererCG::makeGradientBySampling` → `ColorSyncTransformCreate` whenever a gradient has an
+ * `oklch()` stop without `in srgb`. Pure `#000`/`transparent` mask gradients are untouched, and any
+ * gradient that explicitly declares `in <space>` (e.g. `in oklab` / `in oklch`) is preserved as written.
+ */
+export function srgbSceneGradients(css: string): string {
+  let out = "";
+  let cursor = 0;
+  SCENE_GRADIENT_RE.lastIndex = 0;
+
+  while (true) {
+    const match = SCENE_GRADIENT_RE.exec(css);
+    if (!match) break;
+
+    const fnStart = match.index;
+    const fnName = match[0];
+    const openIdx = fnStart + fnName.length - 1;
+    let depth = 0;
+    let closeIdx = -1;
+    for (let i = openIdx; i < css.length; i++) {
+      if (css[i] === "(") depth++;
+      else if (css[i] === ")") {
+        depth--;
+        if (depth === 0) {
+          closeIdx = i;
+          break;
+        }
+      }
+    }
+    if (closeIdx === -1) break;
+
+    out += css.slice(cursor, fnStart);
+    const inner = css.slice(openIdx + 1, closeIdx);
+    // Find first top-level comma separating prelude/first stop from the rest.
+    let d = 0;
+    let comma = -1;
+    for (let i = 0; i < inner.length; i++) {
+      if (inner[i] === "(") d++;
+      else if (inner[i] === ")") d--;
+      else if (inner[i] === "," && d === 0) {
+        comma = i;
+        break;
+      }
+    }
+    if (comma === -1) {
+      out += css.slice(fnStart, closeIdx + 1);
+      cursor = closeIdx + 1;
+      SCENE_GRADIENT_RE.lastIndex = cursor;
+      continue;
+    }
+
+    const firstRaw = inner.slice(0, comma);
+    const restRaw = inner.slice(comma + 1);
+    const firstNorm = firstRaw.replace(/\s+/g, " ").trim();
+    const firstTop = stripTopParens(firstNorm).replace(/\s+/g, " ").trim();
+    const isRadial = fnName.includes("radial-gradient");
+    const isConic = fnName.includes("conic-gradient");
+
+    // Preserve explicit interpolation color space, and leave pure sRGB/hex masks untouched.
+    if (SCENE_COLORSPACE_RE.test(firstTop) || !/oklch|var\(--/i.test(inner)) {
+      out += css.slice(fnStart, closeIdx + 1);
+      cursor = closeIdx + 1;
+      SCENE_GRADIENT_RE.lastIndex = cursor;
+      continue;
+    }
+
+    const hasPrelude = isRadial
+      ? SCENE_RADIAL_PRELUDE_RE.test(firstTop)
+      : isConic
+        ? SCENE_CONIC_PRELUDE_RE.test(firstTop)
+        : isSceneLinearDirection(firstNorm);
+    if (hasPrelude) {
+      out += `${fnName}${firstRaw.trimEnd()} in srgb,${restRaw})`;
+    } else {
+      out += `${fnName}in srgb, ${inner})`;
+    }
+
+    cursor = closeIdx + 1;
+    SCENE_GRADIENT_RE.lastIndex = cursor;
+  }
+
+  out += css.slice(cursor);
+  return out;
+}
+
+const sceneCssCache = new Map<string, string>();
 
 /**
  * A scene stylesheet, ONE copy per document however many scenes are mounted. A plain `<style>` was injected
@@ -405,9 +523,14 @@ const MUSE_STYLES = `
  * keep the order they are first rendered in: SKY_STYLES ahead of the scene sheet that builds on it.
  */
 function SceneStyles({ name, css }: { name: string; css: string }) {
+  let processed = sceneCssCache.get(name);
+  if (processed === undefined) {
+    processed = srgbSceneGradients(css);
+    sceneCssCache.set(name, processed);
+  }
   return (
     <style href={`sistine-pattern-${name}`} precedence="sistine-pattern">
-      {css}
+      {processed}
     </style>
   );
 }
@@ -564,6 +687,7 @@ const SKY_STYLES = `
   inset: 0 0 42% 0;
   background-repeat: no-repeat;
   opacity: var(--sw-stars-o, 1);
+  display: var(--sw-stars-d, block);
   -webkit-mask-image: linear-gradient(to bottom, #000 50%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 50%, transparent 100%);
 }
@@ -748,6 +872,7 @@ const SYNTHWAVE_STYLES = `
   --sw-disc-5: oklch(0.88 0.16 95);
   --sw-disc-glow: oklch(0.7 0.19 20 / 0.35);
   --sw-stars-o: 0; /* stars hidden by day (also gates the Muse constellation) */
+  --sw-stars-d: none;
 }
 ${night("synthwave")} {
   /* NIGHT — the original neon scene, its grid in the chosen colour (Tron cyan for a pale tint) */
@@ -769,6 +894,7 @@ ${night("synthwave")} {
   --sw-disc-5: oklch(0.93 0.17 100);
   --sw-disc-glow: oklch(0.6 0.26 348 / 0.5);
   --sw-stars-o: 1;
+  --sw-stars-d: block;
 }
 [data-pattern="moonrise"] {
   /* DAY — a pale morning sky with a faint daytime moon */
@@ -790,6 +916,7 @@ ${night("synthwave")} {
   --sw-maria: 0.72 0.06 285; /* L C H triple (alpha at the call site) — same convention as --glass-gloss-ink */
   --sw-disc-glow: oklch(0.85 0.05 280 / 0.35);
   --sw-stars-o: 0;
+  --sw-stars-d: none;
 }
 ${night("moonrise")} {
   /* NIGHT — the original midnight scene, verbatim */
@@ -809,6 +936,7 @@ ${night("moonrise")} {
   --sw-maria: 0.4 0.13 296;
   --sw-disc-glow: oklch(0.58 0.17 286 / 0.5);
   --sw-stars-o: 1;
+  --sw-stars-d: block;
 }
 .sw-scene {
   position: absolute;
@@ -977,6 +1105,7 @@ const CLOUDS_STYLES = `
   --sw-disc-5: oklch(0.94 0.13 94);
   --sw-disc-glow: oklch(0.82 0.16 var(--sun-h) / 0.4);
   --sw-stars-o: 0;
+  --sw-stars-d: none;
 }
 ${night("clouds")} {
   /* NIGHT — a moonlit slate deck under deep navy, and the moon comes forward */
@@ -1008,6 +1137,7 @@ ${night("clouds")} {
   --sw-maria: 0.64 0.055 270;
   --sw-disc-glow: oklch(0.8 0.06 266 / 0.45);
   --sw-stars-o: 1;
+  --sw-stars-d: block;
 }
 .cl-scene {
   position: absolute;
@@ -1279,6 +1409,7 @@ const DUNE_STYLES = `
   --sw-disc-5: oklch(0.94 0.13 94);
   --sw-disc-glow: oklch(0.8 0.17 var(--sun-h) / 0.45);
   --sw-stars-o: 0;
+  --sw-stars-d: none;
 }
 ${night("dune")} {
   /* NIGHT — cool indigo dunes under a warm desert moon, on the same aerial-perspective ladder: the
@@ -1327,6 +1458,7 @@ ${night("dune")} {
   --sw-maria: 0.66 0.045 90;
   --sw-disc-glow: oklch(0.85 0.05 92 / 0.45);
   --sw-stars-o: 1;
+  --sw-stars-d: block;
 }
 .du-scene {
   position: absolute;
@@ -1885,6 +2017,7 @@ const AURORA_STYLES = `
   --au-h: var(--accent-h, var(--glass-tint-h, 35));
   --sw-disc-glow: oklch(0.8 0.17 var(--au-h) / 0.4);
   --sw-stars-o: 0;
+  --sw-stars-d: none;
 }
 ${night("aurora")} {
   /* NIGHT — vivid curtains over dark water, on the same photographic falloff: deep at the zenith,
@@ -1956,6 +2089,7 @@ ${night("aurora")} {
   --au-path-3: oklch(0.82 0.04 262);
   --au-path-4: oklch(0.74 0.05 268);
   --sw-stars-o: 1;
+  --sw-stars-d: block;
 }
 .au-scene {
   position: absolute;
@@ -2225,6 +2359,7 @@ ${night("aurora", " .au-flat")} {
   position: absolute;
   inset: 0;
   opacity: var(--sw-sun-o, 0);
+  display: var(--sw-sun-d, none);
   background: linear-gradient(
     to bottom,
     var(--au-sky-a) 0%,
@@ -2254,6 +2389,7 @@ ${night("aurora", " .au-flat")} {
   top: 4%;
   height: 34%;
   opacity: calc(0.85 * var(--sw-sun-o, 0));
+  display: var(--sw-sun-d, none);
   background-image:
     radial-gradient(30% 4% at 22% 18%, var(--au-cirrus) 0 12%, transparent 76%),
     radial-gradient(22% 3% at 64% 30%, var(--au-cirrus) 0 12%, transparent 74%),
@@ -3263,6 +3399,7 @@ const FOREST_STYLES = `
   --sw-disc-5: oklch(0.94 0.13 94);
   --sw-disc-glow: oklch(0.82 0.16 var(--sun-h) / 0.45);
   --sw-stars-o: 0;
+  --sw-stars-d: none;
 }
 ${night("forest")} {
   /* NIGHT — the same ridges under a cold moon: navy sky, silver fog, and the ladder compressed toward
@@ -3320,6 +3457,7 @@ ${night("forest")} {
   --sw-maria: 0.64 0.05 268;
   --sw-disc-glow: oklch(0.82 0.05 262 / 0.45);
   --sw-stars-o: 1;
+  --sw-stars-d: block;
 }
 .fo-scene {
   position: absolute;
@@ -3378,6 +3516,7 @@ ${FOREST_RIDGES.map(
   position: absolute;
   inset: 0;
   opacity: var(--fo-rays-o, 1);
+  display: var(--sw-sun-d, block);
   background:
     repeating-conic-gradient(from 3deg at var(--sw-disc-x, 50%) var(--fo-disc-y), var(--fo-ray) 0deg, transparent 1.6deg 5.3deg),
     repeating-conic-gradient(from 1deg at var(--sw-disc-x, 50%) var(--fo-disc-y), var(--fo-ray) 0deg, transparent 2.4deg 8.9deg);
@@ -3836,6 +3975,7 @@ const PEAKS_STYLES = `
   --sw-disc-5: oklch(0.94 0.13 94);
   --sw-disc-glow: oklch(0.82 0.16 var(--sun-h) / 0.45);
   --sw-stars-o: 0;
+  --sw-stars-d: none;
 }
 ${night("peaks")} {
   /* NIGHT — the range under the moon: navy sky, moonlit snow, the ridge ladder compressed toward black. */
@@ -3872,6 +4012,7 @@ ${night("peaks")} {
   --sw-maria: 0.64 0.05 268;
   --sw-disc-glow: oklch(0.82 0.05 262 / 0.45);
   --sw-stars-o: 1;
+  --sw-stars-d: block;
 }
 .pk-scene {
   position: absolute;
@@ -4112,6 +4253,7 @@ const MEADOW_STYLES = `
   --sw-disc-5: oklch(0.94 0.13 94);
   --sw-disc-glow: oklch(0.85 0.14 var(--sun-h) / 0.42);
   --sw-stars-o: 0;
+  --sw-stars-d: none;
 }
 ${night("meadow")} {
   /* NIGHT — the same hills under the moon: navy sky, dark blue-green hills, faint moonlit crests. */
@@ -4149,6 +4291,7 @@ ${night("meadow")} {
   --sw-maria: 0.64 0.05 268;
   --sw-disc-glow: oklch(0.82 0.05 240 / 0.45);
   --sw-stars-o: 1;
+  --sw-stars-d: block;
 }
 .mw-scene {
   position: absolute;
@@ -7275,6 +7418,7 @@ const SHIPIT_STYLES = `
   --sw-disc-5: oklch(0.94 0.13 94);
   --sw-disc-glow: oklch(0.84 0.15 var(--sun-h) / 0.42);
   --sw-stars-o: 0;
+  --sw-stars-d: none;
 }
 ${night("shipit")} {
   /* NIGHT — the same sea under the moon: navy sky, dark swell with a silver path to the moon, and the
@@ -7374,6 +7518,7 @@ ${night("shipit")} {
   --sw-maria: 0.64 0.05 268;
   --sw-disc-glow: oklch(0.82 0.05 250 / 0.45);
   --sw-stars-o: 1;
+  --sw-stars-d: block;
 }
 /* A size container, so the liner's crossing can be measured in the scene's own width (cqw), which holds in
    a preview swatch as well as in a full window. */
@@ -7607,6 +7752,7 @@ const STARFIELD_STYLES = `
   --sf-nebula-1: oklch(0.64 min(var(--accent-c, 0.1), 0.1) var(--sf-h) / 0.8);
   --sf-nebula-2: oklch(0.6 min(var(--accent-c, 0.09), 0.09) var(--sf-h2) / 0.65);
   --sw-stars-o: 1;
+  --sw-stars-d: block;
   /* Not faded at all by day: the layer gate is already 1, and this gives each dot a solid core so it
      is genuinely opaque rather than a gradient that is only white at its centre pixel. Mean alpha
      across the dot goes 0.333 -> 0.655, i.e. an effective +14.4 L over the L-0.78 sky instead of +7.3. */
@@ -7627,6 +7773,7 @@ ${night("starfield")} {
   --sf-nebula-1: oklch(0.5 var(--accent-c, 0.17) var(--sf-h) / 0.75);
   --sf-nebula-2: oklch(0.45 var(--accent-c, 0.16) var(--sf-h2) / 0.55);
   --sw-stars-o: 1;
+  --sw-stars-d: block;
   /* Pinned back to the original falloff. --star-core lives in the shared base block, which night
      inherits, and night's stars already read fine on a near-black sky — solidifying them there would
      have made them chunkier for no reason, in the mode that already works. */
@@ -7644,6 +7791,7 @@ ${night("starfield")} {
   position: absolute;
   inset: 0;
   opacity: var(--sw-stars-o, 1);
+  display: var(--sw-stars-d, block);
 }`;
 
 // Pac-Man chase: a seamless scrolling "corridor" per lane — Pac chomps in place (clip-path) while the dot
@@ -8228,13 +8376,13 @@ function styleFor(style: PatternStyle, density: PatternDensity, tileScale?: numb
     case "grid":
       return {
         backgroundColor: bg,
-        backgroundImage: `linear-gradient(${ink} 1px, transparent 1px), linear-gradient(90deg, ${ink} 1px, transparent 1px)`,
+        backgroundImage: `linear-gradient(in srgb, ${ink} 1px, transparent 1px), linear-gradient(90deg in srgb, ${ink} 1px, transparent 1px)`,
         backgroundSize: sq(GEOMETRIC_TILE.grid),
       };
     case "dots":
       return {
         backgroundColor: bg,
-        backgroundImage: `radial-gradient(${ink} 1.6px, transparent 1.8px)`,
+        backgroundImage: `radial-gradient(in srgb, ${ink} 1.6px, transparent 1.8px)`,
         backgroundSize: sq(GEOMETRIC_TILE.dots),
       };
     case "mesh": {
@@ -8244,7 +8392,7 @@ function styleFor(style: PatternStyle, density: PatternDensity, tileScale?: numb
       const mc = "var(--accent-c, 0.16)";
       return {
         backgroundColor: bg,
-        backgroundImage: `radial-gradient(40% 40% at 15% 20%, oklch(0.65 ${mc} ${mh} / 0.5) 0, transparent 100%), radial-gradient(40% 40% at 85% 15%, oklch(0.65 ${mc} calc(${mh} + 90) / 0.5) 0, transparent 100%), radial-gradient(45% 45% at 22% 85%, oklch(0.65 ${mc} calc(${mh} + 180) / 0.5) 0, transparent 100%), radial-gradient(40% 40% at 82% 82%, oklch(0.65 ${mc} calc(${mh} + 270) / 0.5) 0, transparent 100%)`,
+        backgroundImage: `radial-gradient(40% 40% at 15% 20% in srgb, oklch(0.65 ${mc} ${mh} / 0.5) 0, transparent 100%), radial-gradient(40% 40% at 85% 15% in srgb, oklch(0.65 ${mc} calc(${mh} + 90) / 0.5) 0, transparent 100%), radial-gradient(45% 45% at 22% 85% in srgb, oklch(0.65 ${mc} calc(${mh} + 180) / 0.5) 0, transparent 100%), radial-gradient(40% 40% at 82% 82% in srgb, oklch(0.65 ${mc} calc(${mh} + 270) / 0.5) 0, transparent 100%)`,
       };
     }
     case "starfield":
@@ -8602,19 +8750,27 @@ function PatternScene({
             <div className="du-dune du-pos-e du-sh" />
             <div className="du-dune du-pos-e du-rim" />
             <div className="du-dune du-pos-e du-fill-e" />
-            {/* Wind veils ride ABOVE the ridges and BELOW the haze — sand in the air, not on the ground. */}
-            <div className="du-veils">
-              <div className="du-veil du-veil-a" />
-              <div className="du-veil du-veil-b" />
-            </div>
+            {/* Wind veils ride ABOVE the ridges and BELOW the haze — sand in the air, not on the ground.
+                Omit when still (opacity 0): keeping masked wind/grain layers mounted allocates 3 full-width
+                composited mask layers for zero visible pixels. */}
+            {sand !== "still" && (
+              <div className="du-veils">
+                <div className="du-veil du-veil-a" />
+                <div className="du-veil du-veil-b" />
+              </div>
+            )}
             {/* Haze LAST-but-one: it must wash over the far ridges, not sit behind them. */}
             <div className="du-glow" />
-            <div className="du-grains du-grains-a">
-              <div className="du-grain-tile" />
-            </div>
-            <div className="du-grains du-grains-b">
-              <div className="du-grain-tile" />
-            </div>
+            {sand !== "still" && (
+              <>
+                <div className="du-grains du-grains-a">
+                  <div className="du-grain-tile" />
+                </div>
+                <div className="du-grains du-grains-b">
+                  <div className="du-grain-tile" />
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>

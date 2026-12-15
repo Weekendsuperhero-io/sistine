@@ -84,12 +84,12 @@ describe("the gloss shape", () => {
         [
           "--glass-gloss-top",
           "--glass-gloss-top-depth",
-          /^linear-gradient\(\s*to top,/,
+          /^linear-gradient\(\s*to top in srgb,/,
         ],
         [
           "--glass-gloss-side",
           "--glass-gloss-side-depth",
-          /^linear-gradient\(\s*calc\(-90deg \* 1\),/,
+          /^linear-gradient\(\s*calc\(-90deg \* 1\) in srgb,/,
         ],
       ] as const) {
         const depth = computedVars(page(dark)).get(axis) ?? "";
@@ -180,7 +180,7 @@ describe("the gloss shape", () => {
         "--glass-lustre-glow",
       ])
         expect(white.get(glow) ?? "", glow).toMatch(
-          /^radial-gradient\(circle at 50% max\(120%, 100% \+ \(6rem - 100%\) \* 10 \* 1\), [\s\S]* transparent min\(70%, 14rem\)\)$/,
+          /^radial-gradient\(\s*circle at 50% max\(120%, 100% \+ \(6rem - 100%\) \* 10 \* 1\) in srgb,[\s\S]*transparent min\(70%, 14rem\)\s*\)$/,
         );
       expect(white.get("--glass-lustre-streak") ?? "").toMatch(
         /transparent 32%,\s*transparent calc\(\(15rem - 100%\) \* 1000 \* 1\),\s*oklch\([\s\S]*?\/ 0\.16\) 48%,\s*transparent 64%\s*\)$/,
