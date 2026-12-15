@@ -254,7 +254,10 @@ function differences(a: Layer | null, b: Layer | null): string[] {
   const out: string[] = [];
   const near = (x: number, y: number) => Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(x), Math.abs(y));
   const sameColour = (x: Colour, y: Colour) => near(x.l, y.l) && near(x.c, y.c) && near(x.h, y.h) && near(x.a, y.a);
-  if (a.kind !== b.kind || a.space !== b.space) out.push(`${a.kind} in ${a.space || "oklab"} ≠ ${b.kind} in ${b.space || "oklab"}`);
+  // Lossless single-hue/solid layers now specify `in srgb` explicitly (native CoreGraphics fast path on WebKit)
+  // where the 201f65e reference omitted the space; multi-hue `in oklch` layers must still match `in oklch`.
+  const sameSpace = a.space === b.space || (a.space === "srgb" && b.space === "");
+  if (a.kind !== b.kind || !sameSpace) out.push(`${a.kind} in ${a.space || "oklab"} ≠ ${b.kind} in ${b.space || "oklab"}`);
   for (const k of [
     "angle",
     "x",

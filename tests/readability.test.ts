@@ -198,7 +198,7 @@ describe("the status Alert's day surface", () => {
     const shownA = Number(alert.get("--srf-tint-a"));
     expect(shownA).toBeLessThan(washA);
     expect((1 - t) * washA).toBeCloseTo(shownA, 9);
-    expect(alert.get("--srf-backing")).toMatch(/^linear-gradient\(oklch/);
+    expect(alert.get("--srf-backing")).toMatch(/^linear-gradient\((?:in srgb,\s*)?oklch/);
   });
 
   /* What nests in a day status Alert computes exactly what it would in the plain status tint: a tinted child

@@ -397,6 +397,117 @@ const MUSE_STYLES = `
   fill: oklch(0.96 0.04 var(--muse-h));
 }`;
 
+const SCENE_GRADIENT_RE = /(?:repeating-)?(?:linear|radial)-gradient\(/g;
+const SCENE_COLORSPACE_RE =
+  /\bin\s+(?:srgb|srgb-linear|display-p3|display-p3-linear|a98-rgb|prophoto-rgb|rec2020|xyz(?:-d50|-d65)?|lab|oklab|lch|oklch|hsl|hwb)\b/i;
+const SCENE_LINEAR_DIR_RE = /^(?:to\s+(?:top|bottom|left|right)(?:\s+(?:top|bottom|left|right))?|-?(?:\d+(?:\.\d+)?|\.\d+)(?:deg|grad|rad|turn))$/i;
+const SCENE_RADIAL_PRELUDE_RE = /^(?:(?:circle|ellipse|closest-side|closest-corner|farthest-side|farthest-corner)\b|.*\bat\s+)/i;
+
+function stripTopParens(input: string): string {
+  let out = "";
+  let depth = 0;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    if (ch === "(") depth++;
+    else if (ch === ")") depth = Math.max(0, depth - 1);
+    else if (depth === 0) out += ch;
+  }
+  return out;
+}
+
+function isSceneLinearDirection(arg: string): boolean {
+  const s = arg.replace(/\s+/g, " ").trim();
+  if (SCENE_LINEAR_DIR_RE.test(stripTopParens(s).replace(/\s+/g, " ").trim())) return true;
+  if (/^(?:calc|var)\(/i.test(s) && s.endsWith(")") && /(?:deg|grad|rad|turn)\b/i.test(s)) return true;
+  return false;
+}
+
+/**
+ * Route scene CSS gradients that use `oklch(...)` or custom-property stops (which resolve to `oklch(...)`)
+ * onto `in srgb` interpolation when no explicit interpolation space is declared.
+ *
+ * Apple WebKit/CoreGraphics falls off its hardware `CGGradient` fast path into software
+ * `GradientRendererCG::makeGradientBySampling` → `ColorSyncTransformCreate` whenever a gradient has an
+ * `oklch()` stop without `in srgb`. Pure `#000`/`transparent` mask gradients are untouched, and any
+ * gradient that explicitly declares `in <space>` (e.g. `in oklab` / `in oklch`) is preserved as written.
+ */
+export function srgbSceneGradients(css: string): string {
+  let out = "";
+  let cursor = 0;
+  SCENE_GRADIENT_RE.lastIndex = 0;
+
+  while (true) {
+    const match = SCENE_GRADIENT_RE.exec(css);
+    if (!match) break;
+
+    const fnStart = match.index;
+    const fnName = match[0];
+    const openIdx = fnStart + fnName.length - 1;
+    let depth = 0;
+    let closeIdx = -1;
+    for (let i = openIdx; i < css.length; i++) {
+      if (css[i] === "(") depth++;
+      else if (css[i] === ")") {
+        depth--;
+        if (depth === 0) {
+          closeIdx = i;
+          break;
+        }
+      }
+    }
+    if (closeIdx === -1) break;
+
+    out += css.slice(cursor, fnStart);
+    const inner = css.slice(openIdx + 1, closeIdx);
+    // Find first top-level comma separating prelude/first stop from the rest.
+    let d = 0;
+    let comma = -1;
+    for (let i = 0; i < inner.length; i++) {
+      if (inner[i] === "(") d++;
+      else if (inner[i] === ")") d--;
+      else if (inner[i] === "," && d === 0) {
+        comma = i;
+        break;
+      }
+    }
+    if (comma === -1) {
+      out += css.slice(fnStart, closeIdx + 1);
+      cursor = closeIdx + 1;
+      SCENE_GRADIENT_RE.lastIndex = cursor;
+      continue;
+    }
+
+    const firstRaw = inner.slice(0, comma);
+    const restRaw = inner.slice(comma + 1);
+    const firstNorm = firstRaw.replace(/\s+/g, " ").trim();
+    const firstTop = stripTopParens(firstNorm).replace(/\s+/g, " ").trim();
+    const isRadial = fnName.includes("radial-gradient");
+
+    // Preserve explicit interpolation color space, and leave pure sRGB/hex masks untouched.
+    if (SCENE_COLORSPACE_RE.test(firstTop) || !/oklch|var\(--/i.test(inner)) {
+      out += css.slice(fnStart, closeIdx + 1);
+      cursor = closeIdx + 1;
+      SCENE_GRADIENT_RE.lastIndex = cursor;
+      continue;
+    }
+
+    const hasPrelude = isRadial ? SCENE_RADIAL_PRELUDE_RE.test(firstTop) : isSceneLinearDirection(firstNorm);
+    if (hasPrelude) {
+      out += `${fnName}${firstRaw.trimEnd()} in srgb,${restRaw})`;
+    } else {
+      out += `${fnName}in srgb, ${inner})`;
+    }
+
+    cursor = closeIdx + 1;
+    SCENE_GRADIENT_RE.lastIndex = cursor;
+  }
+
+  out += css.slice(cursor);
+  return out;
+}
+
+const sceneCssCache = new Map<string, string>();
+
 /**
  * A scene stylesheet, ONE copy per document however many scenes are mounted. A plain `<style>` was injected
  * again by every PatternBackground, so a picker of eleven swatches beside the wallpaper carried some thirty
@@ -405,9 +516,14 @@ const MUSE_STYLES = `
  * keep the order they are first rendered in: SKY_STYLES ahead of the scene sheet that builds on it.
  */
 function SceneStyles({ name, css }: { name: string; css: string }) {
+  let processed = sceneCssCache.get(name);
+  if (processed === undefined) {
+    processed = srgbSceneGradients(css);
+    sceneCssCache.set(name, processed);
+  }
   return (
     <style href={`sistine-pattern-${name}`} precedence="sistine-pattern">
-      {css}
+      {processed}
     </style>
   );
 }
@@ -8602,19 +8718,27 @@ function PatternScene({
             <div className="du-dune du-pos-e du-sh" />
             <div className="du-dune du-pos-e du-rim" />
             <div className="du-dune du-pos-e du-fill-e" />
-            {/* Wind veils ride ABOVE the ridges and BELOW the haze — sand in the air, not on the ground. */}
-            <div className="du-veils">
-              <div className="du-veil du-veil-a" />
-              <div className="du-veil du-veil-b" />
-            </div>
+            {/* Wind veils ride ABOVE the ridges and BELOW the haze — sand in the air, not on the ground.
+                Omit when still (opacity 0): keeping masked wind/grain layers mounted allocates 3 full-width
+                composited mask layers for zero visible pixels. */}
+            {sand !== "still" && (
+              <div className="du-veils">
+                <div className="du-veil du-veil-a" />
+                <div className="du-veil du-veil-b" />
+              </div>
+            )}
             {/* Haze LAST-but-one: it must wash over the far ridges, not sit behind them. */}
             <div className="du-glow" />
-            <div className="du-grains du-grains-a">
-              <div className="du-grain-tile" />
-            </div>
-            <div className="du-grains du-grains-b">
-              <div className="du-grain-tile" />
-            </div>
+            {sand !== "still" && (
+              <>
+                <div className="du-grains du-grains-a">
+                  <div className="du-grain-tile" />
+                </div>
+                <div className="du-grains du-grains-b">
+                  <div className="du-grain-tile" />
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>
